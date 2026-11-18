@@ -19,11 +19,11 @@ node .claude/skills/product-gif/scripts/build.mjs .gif-work/example --mp4
 Use this when `product/brand.md` still has `{{placeholders}}`, or the user says "quick", "first one", "just show me". The aim is a real GIF of their product in about ten minutes. Do not start `/setup`; do not ask anything you can read.
 
 1. **Preflight.** Run `node .claude/skills/product-gif/scripts/check.mjs`. If something is missing, give the one install command it prints and wait.
-2. **Find the app.** List the parent folder (`ls ..`) for sibling repos and pick the one that holds a web frontend (a `package.json` with a UI framework). If there are several candidates or none, ask for the path: one question. Add it to `permissions.additionalDirectories` in `.claude/settings.json` (create the file if needed) so later sessions can read it.
-3. **Read just enough** (a few minutes, not a tour): the theme or token file (Tailwind config, CSS variables, a theme module), the app shell or layout, the logo, and the route list. Fill `product/brand.md` with what you found.
+2. **Find the app.** List the parent folder (`ls ..`) for sibling repos and pick the one that holds a web frontend (a `package.json` with a UI framework); symlinked folders count. If there are several candidates or none, ask for the path: one question. Add it to `permissions.additionalDirectories` in `.claude/settings.json` (create the file if needed) as a relative path (`../<repo>`) so later sessions can read it.
+3. **Read just enough** (under a minute, not a tour): the theme or token file (Tailwind config, CSS variables, a theme module), the app shell or layout, the nav, the logo, and the route list. Then stop. For the chosen flow, search its components for strings and class names instead of reading them top to bottom. Fill `product/brand.md` only after the render has started.
 4. **Offer three flows.** From the routes and components, propose three short flows a customer would recognise, each as one line. If the user already named a flow, skip this. One question: which one?
-5. **Storyboard in the same message as the build.** Three or four captions, invented data. State it in three lines and start building; do not wait for approval on the first one. Read only the components that flow touches.
-6. **Build, render, check frames, one fix pass** (sections 3 to 5 below). Then open the GIF for the user.
+5. **Storyboard in the same message as the build.** Three or four captions, invented data. State it in three lines and start building; do not wait for approval on the first one. Skip the `product/features.md` check from section 1 and say in the hand-over that nobody has confirmed the flow is live. Keep a quick flow on one or two screens.
+6. **Build, render, check once** (sections 3 to 5 below). To check, tile four frames into one image and look at it once; re-render only if something is actually broken, not to polish. Then open the GIF for the user (`open <path>` on macOS).
 7. **Hand over in four lines:** where the file is, what is exact, what is approximated, and what would make the next one better (the real web font, a correction to any status you guessed, their answer on pace and length). Write their reaction into `product/brand.md` under "Our GIFs and videos".
 
 Afterwards, mention once that `/setup` exists for the rest. Nothing else.
@@ -48,6 +48,7 @@ Copy `template/*` into a new folder under `.gif-work/` (not committed) and write
 | Helper | What it does |
 |---|---|
 | `caption(text)` | Sets the step caption |
+| `hold(ms, { url: "..." })` | Any patch may set `url` to change the address bar when the flow moves to another page |
 | `hold(ms, patch)` | Applies `patch` to the state and shows it for `ms` |
 | `move(selector)` | Glides the cursor to the element |
 | `click(selector, patch)` | Click ring on the element, then applies `patch` |

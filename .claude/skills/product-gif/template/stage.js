@@ -15,6 +15,8 @@
   function paint(f) {
     $("app").innerHTML = cfg.render(f.state);
     $("caption").textContent = f.caption;
+    if (f.state.url) $("url").textContent = f.state.url;
+    else $("url").textContent = cfg.url || "";
     $("cursor").style.left = f.x + "px";
     $("cursor").style.top = f.y + "px";
     const ring = $("ring");
