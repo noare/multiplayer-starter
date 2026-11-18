@@ -19,6 +19,14 @@
     else $("url").textContent = cfg.url || "";
     $("cursor").style.left = f.x + "px";
     $("cursor").style.top = f.y + "px";
+    const card = $("card");
+    card.className = f.card ? "on" : "";
+    if (f.card) {
+      $("card-title").textContent = f.card.title || "";
+      $("card-sub").textContent = f.card.sub || "";
+      const logo = $("card-logo");
+      if (cfg.logo) { logo.src = cfg.logo; logo.style.display = "block"; } else logo.style.display = "none";
+    }
     const ring = $("ring");
     ring.style.display = f.ring ? "block" : "none";
     ring.style.left = f.x + "px";
@@ -48,6 +56,10 @@
       $("url").textContent = options.url || "";
     },
     caption(text) { captionText = text || ""; },
+    // Full-frame title or end card, for videos. Example: card("Change orders, priced for you", "New in Framewell", 2200)
+    card(title, sub, ms) {
+      frames.push({ state: clone(state), caption: "", x: cur.x, y: cur.y, ring: false, ms: ms || 2200, card: { title, sub } });
+    },
     hold(ms, patch) {
       if (patch) Object.assign(state, patch);
       push(ms);

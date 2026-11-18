@@ -6,8 +6,8 @@
   :root { --stage-bg: #ffffff; --frame-bar: #f1f2f4; --frame-border: #d9dce1; --caption-bg: #14213d; --caption-fg: #ffffff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--stage-bg); font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-  #stage { width: 1280px; height: 920px; padding: 36px 40px 0; position: relative; }
-  #window { width: 1200px; height: 780px; border-radius: 12px; border: 1px solid var(--frame-border); overflow: hidden;
+  #stage { width: 100vw; height: 920px; padding: 36px 0 0; position: relative; }
+  #window { width: 1200px; height: 780px; margin: 0 auto; border-radius: 12px; border: 1px solid var(--frame-border); overflow: hidden;
             box-shadow: 0 18px 40px rgba(20, 33, 61, .18), 0 2px 6px rgba(20, 33, 61, .08); background: #fff; position: relative; }
   #bar { height: 40px; background: var(--frame-bar); border-bottom: 1px solid var(--frame-border); display: flex; align-items: center; padding: 0 14px; gap: 8px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; }
@@ -19,6 +19,11 @@
   #caption:empty { display: none; }
   #cursor { position: absolute; width: 22px; height: 22px; z-index: 50; pointer-events: none; }
   #ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(20, 33, 61, .45); z-index: 49; display: none; }
+  #card { position: absolute; inset: 0; background: var(--card-bg, #14213d); color: var(--card-fg, #ffffff); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 100; padding: 0 140px; }
+  #card.on { display: flex; }
+  #card img { height: 56px; margin-bottom: 34px; }
+  #card h1 { font-size: 54px; line-height: 1.12; margin: 0; font-weight: 700; letter-spacing: -0.5px; }
+  #card p { font-size: 24px; margin: 20px 0 0; opacity: .82; }
   .caret::after { content: ""; display: inline-block; width: 1px; height: 1em; background: currentColor; margin-left: 1px; vertical-align: text-bottom; }
 </style>
 </head>
@@ -34,6 +39,7 @@
     <svg id="cursor" viewBox="0 0 22 22"><path d="M3 2l15 8.5-6.6 1.6L8.2 19z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
   </div>
   <div id="caption"></div>
+  <div id="card"><img id="card-logo" alt="" style="display:none"><h1 id="card-title"></h1><p id="card-sub"></p></div>
 </div>
 <script src="stage.js"></script>
 <script src="scenes.js"></script>

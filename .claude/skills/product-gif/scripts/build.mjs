@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Capture every frame of <workdir>/stage.html in headless Chrome, then stitch a GIF (and optionally an MP4) with ffmpeg.
-// Usage: node build.mjs <workdir> [--mp4] [--width 1040]
+// Usage: node build.mjs <workdir> [--mp4] [--video] [--width 1040]
 // Needs Node 22+, Google Chrome (or CHROME_PATH) and ffmpeg. No npm install.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -14,7 +14,8 @@ const wi = args.indexOf("--width");
 const width = wi >= 0 ? Number(args[wi + 1]) : 1040;
 const workdir = path.resolve(args.find((a, i) => !a.startsWith("--") && !(wi >= 0 && i === wi + 1)) || ".");
 const wantMp4 = args.includes("--mp4");
-const STAGE = { w: 1280, h: 920 };
+const wantVideo = args.includes("--video"); // 1920x1080, 30 fps, padded: for a product video
+const STAGE = { w: wantVideo ? 1636 : 1280, h: 920 }; // video mode captures a 16:9 stage
 
 function fail(msg) { console.error("product-gif: " + msg); process.exit(1); }
 
@@ -120,5 +121,9 @@ proc.kill();
 await sleep(300);
 try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} // temp profile; the OS clears it if Chrome is still letting go
 
-ffmpeg(["-vf", `scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, "-fps_mode", "vfr", "-loop", "0"], path.join(workdir, "out.gif"));
-if (wantMp4) ffmpeg(["-vf", `fps=30,scale=${width}:-2:flags=lanczos,format=yuv420p`, "-movflags", "+faststart"], path.join(workdir, "out.mp4"));
+if (wantVideo) {
+  ffmpeg(["-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-movflags", "+faststart"], path.join(workdir, "out-video.mp4"));
+} else {
+  ffmpeg(["-vf", `scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, "-fps_mode", "vfr", "-loop", "0"], path.join(workdir, "out.gif"));
+  if (wantMp4) ffmpeg(["-vf", `fps=30,scale=${width}:-2:flags=lanczos,format=yuv420p`, "-movflags", "+faststart"], path.join(workdir, "out.mp4"));
+}
