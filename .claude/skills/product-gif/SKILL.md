@@ -1,0 +1,78 @@
+---
+name: product-gif
+description: Make a short looping GIF (and an MP4) of one flow in the product, for an email, a deck, a landing page or a help article. The UI is rebuilt in HTML from the real frontend code and brand tokens, the clicks and typing are scripted, and frames are captured in headless Chrome. Not a screen recording, so it needs no demo account and no real data. Use for "make a GIF of X", "animate this flow", "product video of the new feature", "show the feature in the email".
+---
+
+# Product GIF
+
+A 15 to 30 second loop showing one flow: the clicks, the typing, the result, inside a browser window frame with a caption per step.
+
+Worked example: `example/scenes.js` (a made-up request form). Build it once to see the pipeline work:
+
+```sh
+mkdir -p .gif-work/example && cp .claude/skills/product-gif/template/* .claude/skills/product-gif/example/scenes.js .gif-work/example/
+node .claude/skills/product-gif/scripts/build.mjs .gif-work/example --mp4
+```
+
+## 0. First GIF, no setup (fast start)
+
+Use this when `product/brand.md` still has `{{placeholders}}`, or the user says "quick", "first one", "just show me". The aim is a real GIF of their product in about ten minutes. Do not start `/setup`; do not ask anything you can read.
+
+1. **Preflight.** Run `node .claude/skills/product-gif/scripts/check.mjs`. If something is missing, give the one install command it prints and wait.
+2. **Find the app.** List the parent folder (`ls ..`) for sibling repos and pick the one that holds a web frontend (a `package.json` with a UI framework). If there are several candidates or none, ask for the path: one question. Add it to `permissions.additionalDirectories` in `.claude/settings.json` (create the file if needed) so later sessions can read it.
+3. **Read just enough** (a few minutes, not a tour): the theme or token file (Tailwind config, CSS variables, a theme module), the app shell or layout, the logo, and the route list. Fill `product/brand.md` with what you found.
+4. **Offer three flows.** From the routes and components, propose three short flows a customer would recognise, each as one line. If the user already named a flow, skip this. One question: which one?
+5. **Storyboard in the same message as the build.** Three or four captions, invented data. State it in three lines and start building; do not wait for approval on the first one. Read only the components that flow touches.
+6. **Build, render, check frames, one fix pass** (sections 3 to 5 below). Then open the GIF for the user.
+7. **Hand over in four lines:** where the file is, what is exact, what is approximated, and what would make the next one better (the real web font, a correction to any status you guessed, their answer on pace and length). Write their reaction into `product/brand.md` under "Our GIFs and videos".
+
+Afterwards, mention once that `/setup` exists for the rest. Nothing else.
+
+## 1. Agree the storyboard before building
+Write three to five numbered steps. Each step is one on-screen caption, worded the way the email or page that carries the GIF words it. Then fix:
+- **The flow.** Every step must be live. Check `product/features.md`; the code can hold UI that has not shipped.
+- **The data.** Invented names, addresses and amounts. Nothing from a real customer. The test: nobody watching should think "that is my account".
+- **The payoff.** The last frame is the result the viewer cares about. Hold it longest.
+
+Show the storyboard to the person asking and wait for a yes.
+
+## 2. Get the real UI
+Read `product/brand.md` for tokens, logo and where the frontend code lives. For each screen in the storyboard, read the real components and note exact values: colors, spacing, radii, font sizes, icon names, and every UI string verbatim. If the code is not on this machine, ask for screenshots of each screen and match them.
+
+## 3. Build
+Copy `template/*` into a new folder under `.gif-work/` (not committed) and write `scenes.js` there. It has two parts:
+
+- `render(state)` returns the HTML of the app for one state object. Put the app's CSS in a `<style>` block inside it or in `app.css` next to it. Every frame is rendered from scratch from its state, so never rely on what the previous frame left behind.
+- The storyboard, written with the helpers from `stage.js`:
+
+| Helper | What it does |
+|---|---|
+| `caption(text)` | Sets the step caption |
+| `hold(ms, patch)` | Applies `patch` to the state and shows it for `ms` |
+| `move(selector)` | Glides the cursor to the element |
+| `click(selector, patch)` | Click ring on the element, then applies `patch` |
+| `type(selector, field, text)` | Clicks into the element and types `text` into `state[field]` |
+
+Pacing: hold 700 to 1300 ms on each change the viewer has to read, 2 to 2.5 s on the payoff. Aim for 12 to 30 seconds, roughly 90 to 250 frames.
+
+Fonts: if `product/brand.md` names a web font, load it in the `<style>` block of `render()` with `@font-face` or an `@import`, and say in the hand-over if a fallback was used instead. The app area is 1200 by 740; the caption sits below the window and never covers the UI.
+
+## 4. Render
+
+```sh
+node .claude/skills/product-gif/scripts/build.mjs <scratch-folder> --mp4 --width 1040
+```
+
+Writes `out.gif` (and `out.mp4`) into the scratch folder. Needs Node 22+, Google Chrome and ffmpeg. Set `CHROME_PATH` if Chrome is somewhere unusual.
+
+## 5. Check before handing over
+Open three or four frames from `<scratch-folder>/frames/` and look at them:
+- The cursor is not stuck in the top-left corner (that means a selector was not found in that frame).
+- No button or badge text wraps.
+- Colors match the product.
+- Nothing from a real customer is visible.
+
+Then say plainly what is exact and what is approximated, and where the files are. If it goes to customers, a person reviews it first.
+
+## For a longer product video
+The same pipeline gives a silent MP4. For voice-over or music, write the script as the captions first, render the MP4, and add audio in any editor. Keep each video to one flow; three short ones beat one long one.

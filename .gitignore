@@ -1,0 +1,9 @@
+.DS_Store
+.env*
+node_modules/
+frames/
+out.gif
+out.mp4
+_inbox/*
+!_inbox/README.md
+.gif-work/

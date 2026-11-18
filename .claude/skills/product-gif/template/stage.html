@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --stage-bg: #ffffff; --frame-bar: #f1f2f4; --frame-border: #d9dce1; --caption-bg: #14213d; --caption-fg: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--stage-bg); font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  #stage { width: 1280px; height: 920px; padding: 36px 40px 0; position: relative; }
+  #window { width: 1200px; height: 780px; border-radius: 12px; border: 1px solid var(--frame-border); overflow: hidden;
+            box-shadow: 0 18px 40px rgba(20, 33, 61, .18), 0 2px 6px rgba(20, 33, 61, .08); background: #fff; position: relative; }
+  #bar { height: 40px; background: var(--frame-bar); border-bottom: 1px solid var(--frame-border); display: flex; align-items: center; padding: 0 14px; gap: 8px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  #url { margin: 0 auto; width: 420px; height: 24px; border-radius: 6px; background: #fff; border: 1px solid var(--frame-border);
+         font-size: 12px; color: #5b6472; display: flex; align-items: center; justify-content: center; }
+  #app { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  #caption { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--caption-bg); color: var(--caption-fg);
+             padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+  #caption:empty { display: none; }
+  #cursor { position: absolute; width: 22px; height: 22px; z-index: 50; pointer-events: none; }
+  #ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(20, 33, 61, .45); z-index: 49; display: none; }
+  .caret::after { content: ""; display: inline-block; width: 1px; height: 1em; background: currentColor; margin-left: 1px; vertical-align: text-bottom; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="window">
+    <div id="bar">
+      <span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <div id="url"></div>
+    </div>
+    <div id="app"></div>
+    <div id="ring"></div>
+    <svg id="cursor" viewBox="0 0 22 22"><path d="M3 2l15 8.5-6.6 1.6L8.2 19z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  </div>
+  <div id="caption"></div>
+</div>
+<script src="stage.js"></script>
+<script src="scenes.js"></script>
+<script>Stage.finish();</script>
+</body>
+</html>

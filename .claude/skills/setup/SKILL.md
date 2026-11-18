@@ -1,0 +1,160 @@
+---
+name: setup
+description: The team onboarding interview for this repo. Built for several people, not one - interviews each teammate (together in a room, or each on their own machine), keeps every person's answers under their name, then merges them into one joint plan that shows where the team agrees and where it differs. Then walks the team through the plan - hosting the repo next to the app repos, connecting each system, linking the app repos for product GIFs and videos, loading voice and examples, importing documentation. Resumable. Use for "/setup", "get us started", "I'm new here, set me up", "join", "continue setup", "connect <system>".
+---
+
+# Setup: everyone is interviewed, one plan comes out
+
+This repo is only worth having if the whole team works from it. So setup never takes one person's word for how the team works. Each person is interviewed about their own work; the plan is built from all of them.
+
+**Two rules that make this work with several people:**
+- **Each person writes only their own file** during the interview: `team/people/<first-name>.md`. Nobody edits shared files at the same time, so nothing collides.
+- **Shared files** (`plans/setup-plan.md`, `team/systems.md`, root `CLAUDE.md`, `company/`) are written in the merge step, by one session.
+
+## Start of every run: work out where we are
+
+1. Read `plans/setup-plan.md` and list `team/people/`.
+2. Ask who is here right now (names). Then pick the mode:
+
+| Situation | Mode |
+|---|---|
+| No plan, no people files | **Kickoff** (below). If more than one person is present, kickoff runs in **room mode** |
+| A roster exists and someone present has no people file | **Join interview** for that person |
+| Everyone **present** has a file, and the plan has no "Where we agree" section | **Merge** (provisional if people on the roster still lack files) |
+| The plan is merged and has open steps | **Work the plan**, from the first open step this person can do |
+
+Say in one line which mode you are in and why.
+
+How to interview: batches of three or four questions, rough or dictated answers are fine, reflect back in two lines, move on. Never ask for something you can read yourself. Address people by name.
+
+**When someone does not know:** write "not known" with the name of who would know, add it to the plan's open questions, and move on. Never stop the interview for a missing answer.
+
+**When what a person says and what a document says disagree** (a feature status, a price, a decision): record what the person said, quote the document, list it under Differences with an owner. Do not pick, and do not use the disputed fact in anything customer-facing until the owner settles it.
+
+## Kickoff (5 minutes, whoever starts)
+
+Only what is needed for others to join:
+- Company name, what it does in two sentences, for whom.
+- **The roster:** everyone who will work from this repo, with role. Who owns the repo (one name).
+- Where the app code is hosted and the names of the app repos.
+
+Write root `CLAUDE.md` (name, one-liner, team table; leave "Owns here" for the merge) and `team/people/CLAUDE.md` (the roster with status `not interviewed`). If the folder is not a git repository yet, run `git init`. Pricing, what the company is not, and who it talks to at customers are filled at the merge from what people said, and listed as open questions if nobody said. Then go straight into the interviews.
+
+## The interview
+
+Two lengths. Ask at the start how much time the group has.
+
+- **Short form (4 to 5 minutes per person; use it in any live session of an hour or less):** only the questions marked ★. Six questions, one batch, no follow-ups unless an answer is unusable. The rest is picked up later in each person's solo run.
+- **Full form (10 to 12 minutes per person):** everything in A to C.
+
+**Room mode** (several people, one screen or one video call): go round one person at a time for sections A to C. Then do section D as a group, then save every file once (D adds to each). On a video call, ask people to paste their example into the call chat while someone else is being interviewed. Keep it moving: if someone runs long, say so and offer to finish their part later. If people disagree out loud, do not settle it; record both views under each name.
+
+**Solo mode** (each person on their own machine, after the repo is hosted): the same sections for that one person. Before starting, read the other people files so you can ask sharper questions ("Mike said pricing answers come from you; where do you look them up?"). Do not quote one person's complaints (what takes longest, what makes them wince) to another in their words; themes only.
+
+### A. Your work
+- ★ What do you do in a normal week? What do you write, make or answer again and again?
+- ★ What takes longest?
+- What do you redo because the first version was wrong?
+- What do people come to you for, because only you know it?
+- ★ What do you have to ask someone else for, and whom?
+
+### B. Your systems and documents
+- ★ Which tools are open on your screen all day, and which of them do you administer? (Full form: for each, read, write or administer.)
+- ★ Which documents do you open or get asked about every week, where does each live, and which one is wrong or out of date?
+- What do you produce that leaves the team (emails, proposals, decks, reports, articles, GIFs, videos)? In which format, how often, and where does it go?
+
+### C. Your voice and your examples
+- ★ Paste one thing you wrote that you are proud of (an email, a reply, a doc). Full form: two. And what makes you wince when a colleague or an AI writes to a customer?
+
+### D. Together (room mode: as a group; solo mode: asked of each person, merged later)
+- If this worked, what would be different for the team in three months? Each person names one thing.
+- What should the agent never do without a person approving? And what would you let it do on its own once you had approved the first few? (Ask each person; answers will differ.)
+- For engineers present: which repo holds the frontend, is there a theme or token file, a design system, a logo file?
+- Is there a tone guide, a brand guide, a pricing sheet everyone is supposed to follow? Does everyone follow the same one?
+- The features customers ask about most, and for each: live, beta or planned. (People will disagree. Good; record it.)
+- Which customer is most active this week, and is there a message from them waiting for an answer?
+- Which product flow would you most like a GIF of? What does a good GIF look like to you; can anyone find an example?
+- The address of the app as a customer sees it, and whose name goes on replies.
+
+### Save
+Write `team/people/<first-name>.md` using `team/people/_template.md`: their answers in their own words, their systems with read / write / admin, their documents with locations, their deliverables, their examples, and "asks of others". In examples, keep the names of the customer's staff the team works with; remove private individuals, addresses, account and payment details. Update that person's row in `team/people/CLAUDE.md` to `interviewed <date>`.
+
+If people are missing, do not wait for them. Merge with who you have, and mark the plan "provisional: waiting on <names>". Absent people keep their `not interviewed` row, still appear in Hand-offs and Single points when others name them, and any question only they can answer becomes an open question with their name on it.
+
+## Merge (one session; in room mode, on the shared screen)
+
+Read every people file. Write, in this order:
+
+1. **`team/systems.md`**: the union of everyone's systems. For each: who uses it, who administers it, and the most restrictive answer anyone gave on what the agent may do. If answers on that differed, it also goes under Differences.
+2. **`team/deliverables.md`**: everyone's deliverables in one table, with the person who makes each.
+3. **`company/overview.md`** and a first **`company/voice.md`** drafted from all the examples together. Where two people's examples pull in different directions, show both and ask the group which is the house style.
+4. **`plans/setup-plan.md`** from `plans/_setup-plan-template.md`. It opens with a section no single interview could produce:
+
+   **Where we agree / where we differ / who depends on whom**
+   - **Shared jobs:** work that two or more people described. These become the first skills.
+   - **Single points:** things only one person knows or can do. Count two ways: what a person says only they know, and anyone whom two or more others say they have to ask, even if that person has not been interviewed. These become the first context to write down.
+   - **Hand-offs:** every "I have to ask X for Y". These show what the shared context must hold.
+   - **Differences:** places where people described the same thing differently (which doc is the source, what the price is, what tone to use, what the agent may do). List each with the names. Do not resolve them. Until one is decided, the stricter view applies in practice, but it is still listed as open.
+
+   Then: goals (each tagged with who asked), hosting decision, connections (ordered by how many people each unblocks), app repos, context to load, documentation to import, first skills (each with a named first user who is not the repo owner), ideas to revisit.
+
+5. Read the "agree / differ" section aloud or show it, and ask the group what is wrong. This is the moment the team sees itself; give it time. For each difference ask: who decides, and by when? Write the name and date in. Fix the plan.
+
+Mark `team/people/CLAUDE.md` with the merge date. If someone is interviewed after the merge, re-run the merge and show what changed.
+
+### Hosting rules
+- Host this repo **where the app repos already live** (same GitHub organization or GitLab group), as a private repo. One place for permissions, one login.
+- On disk, each person clones it **as a sibling of the app repos** (same parent folder), so `../<app-repo>` works for everyone.
+- People who will never use git still work from the hosted repo, through the Claude desktop app, asking Claude to save and share their changes. Do not fall back to a shared drive unless nobody on the team uses git at all.
+- No code host yet: the one the engineers prefer; if no preference, GitHub.
+
+## Work the plan
+
+One step at a time. After each step update its status in `plans/setup-plan.md` (`todo` → `done`, or `blocked: <why and who>`). Steps marked **each person** are tracked per person in `team/people/CLAUDE.md`, because every teammate does them on their own machine. Stop cleanly when time runs out; the plan holds the state.
+
+### 1. Host the repo (once, the owner or an engineer)
+1. Make the first commit locally if there is none.
+2. Check which CLI is present (`gh` or `glab`), whether it is signed in, and **whether that account belongs to the company's organization or group and may create repos there**. A personal account is not enough.
+3. If the person at the keyboard can create it: walk through creating the private repo in the organization and pushing. Ask before running anything that creates or pushes.
+4. If they cannot: write a short "send this to your admin" note (who, the exact command or clicks, the repo name, who to invite) and mark the step `blocked: <admin's name>`. Carry on with the steps that do not need hosting.
+5. Invite everyone on the roster.
+
+**For people who do not use git:** they never need its vocabulary. They say "save and share my changes" and you commit with a plain-language message, pull, and push; they say "get the latest" and you pull. If a pull conflicts, resolve it yourself when the two edits are in different places, and ask the person in plain words when they are not.
+
+### 2. Join (each person)
+Clone next to the app repos, open the folder in Claude, type `/setup`. It will see the roster, run the join interview if the person has no file, then take them through steps 3 and 4 for their own machine. End by having them make one small real change (correct a line in their own people file) and share it, so they have done the full loop once.
+
+### 3. Connect the systems (shared config once, sign-in each person)
+**Do not try to connect everything.** Connect the two or three systems the first shared job needs, prove them, then stop; the rest wait until a skill needs them. Budget 10 to 20 minutes per system, and expect some to need that system's admin to approve the connection first: check `team/people/` for who administers it and ask them before starting.
+
+For each row in the plan, in order:
+1. Find out how this system connects today. Prefer, in order: a built-in connector in the Claude app (Settings → Connectors), the vendor's own official MCP server, a CLI the agent can run (`gh`, `glab`, a cloud CLI). **Look it up in the vendor's and Anthropic's current documentation. Do not guess server addresses from memory.**
+2. Add it once for the whole team at project scope (`claude mcp add --scope project ...`, which writes `.mcp.json` in this repo), and commit that file.
+3. **Each person** then signs in as themselves in the browser flow (`/mcp` in the terminal, or the connector's Connect button in the app). Only connect a person to the systems their people file says they use. **Never ask for a password, token or key in chat, and never write one into a file in this repo.**
+4. Prove it with one harmless read (list three recent items). Record in `team/systems.md` how it is connected and who to ask for access.
+5. If a system has no connector, write down the fallback (export, paste, or skip) and move on. Do not build an integration during setup.
+
+Every connection starts read-only in use. Writing to a system (sending, posting, updating records) is switched on per skill, with a person approving each action.
+
+### 4. Link the app repos (shared config once, clone each person who needs it)
+1. Add each app repo to `permissions.additionalDirectories` in `.claude/settings.json` (create the file if it does not exist) using the relative path (`../<repo>`), and commit it. Check it worked by reading one file from the app repo. If the relative path does not resolve on this machine, put the absolute path in that person's `.claude/settings.local.json` instead, which is not shared. Everyone who has the repo cloned as a sibling gets it automatically; people who do not need the code are unaffected.
+2. With an engineer: read the frontend. Find the theme or token file, the component folder, the icon set, the logo. Fill `product/brand.md` with real values and paths.
+3. Draft `product/features.md` from what the team said in the interview, then check it against a product overview or docs folder in the app repo if one exists, then the public site, then the routes. Mark everything `live?`, and have the people who talk to customers correct the statuses. The code can hold things that have not shipped.
+4. Prove it: build the example in the `product-gif` skill, then make one real GIF of a flow chosen by whoever sends GIFs to customers today. Write what a good one looks like for this team into `product/brand.md` under "Our GIFs and videos": from their examples if anyone found some, otherwise from their reaction to this first one.
+
+### 5. Load voice, style and examples (the group decides, one person writes)
+1. If a tone or style guide exists, bring it in and reconcile it with the examples people gave. Where the guide and real practice differ, ask which wins.
+2. Save the example messages to `comms/examples/` with the author's name, personal data removed, and a first line saying why each is good.
+3. Finalise `company/voice.md`. Quote real phrases from several people in the before/after table, so everyone recognises themselves in it.
+4. Brand files (logo SVG, fonts, deck template) go in `product/assets/`.
+
+### 6. Bring in the existing documentation
+Run the `context-import` skill. It starts from the documents people named in their interviews, so nobody is asked twice. It has the `context-architect` agent design the structure and the migration plan, has `content-importer` agents do the import on a cheaper model, then checks deliverables and formats and writes `team/how-we-work.md`. It keeps its own state.
+
+### 7. First customer and the proof (two people, not one)
+Create the folder for the most active customer from `customers/_template/`. One person runs `client-reply` on a real inbound message and corrects the draft; for every correction ask "is that a rule?" and write the rules into `company/voice.md`. Then a **second person** runs it on a different message without any briefing. If their draft already reflects the first person's corrections, the team has seen the point of the whole thing. Say so.
+
+### 8. Close
+- Search for `{{` outside `_template` files and list what is still unfilled, with an owner for each. Files no step has filled yet (for example `company/decisions.md`) are listed as "fills as you go", not as gaps.
+- Remove the setup comment from root `CLAUDE.md`.
+- End with: what works now, what each person still has to do on their own machine, what is blocked and on whom, and the open "differences" with their owners.
