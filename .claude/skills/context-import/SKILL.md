@@ -9,6 +9,8 @@ Five stages. State lives in three files in `plans/`: `source-inventory.md`, `con
 
 Model use is deliberate: you (the main session) interview and review; the `context-architect` agent designs on a strong model; the `content-importer` agent does the volume on a cheap one. Do not import in the main session.
 
+**In an agent that does not have these two named agents** (the files are `.claude/agents/context-architect.md` and `.claude/agents/content-importer.md`): read the file and hand it, word for word, to a subagent as its instructions, on a strong model for the architect and a cheap one for the importers. If the agent has no subagents at all, do the architect's part yourself from its file, get the plan approved, then do the import one batch at a time from the importer's file.
+
 ## Stage 1: What do you rely on?
 
 **Start from what people already said.** Read every file in `team/people/`: each lists the documents that person relies on and what they produce. Build the first draft of the inventory from those, then ask only about the gaps below, and ask the person who owns that function, by name. Where two people named different documents as the source for the same thing, record both and flag it.

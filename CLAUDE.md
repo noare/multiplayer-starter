@@ -22,12 +22,24 @@ Every folder has a `CLAUDE.md` index. **Read the index before opening files.** D
 ├── customers/         # One folder per customer: overview + call captures
 ├── product/           # What is live, how we describe it, brand tokens
 ├── comms/             # Customer-facing messages worth reusing as examples
-├── team/              # Systems we use, deliverables we produce, how we work here
+├── team/              # People, systems, deliverables, onboarding, processes, the learning log
 ├── plans/             # Setup plan, context architecture, any plan worth keeping
 ├── ideas/             # Bank of things already built on a repo like this
 ├── _inbox/            # Drop zone for files to import. Not committed
-└── .claude/           # skills/ (repeatable jobs) and agents/ (architect, importer)
+└── .claude/           # skills/ (repeatable jobs) and agents/ (architect, importer). Other agents reach the same skills through .agents/skills
 ```
+
+## How this repo keeps itself
+
+Nobody here is the librarian. The repo stays current because every session does these five things, without being asked and without the person having to remember. Details and scripts: `.claude/skills/tend/SKILL.md`.
+
+1. **Start from the latest.** At the start of a session, get the team's latest changes and read what the start report says (`node .claude/skills/tend/scripts/session-start.mjs`; Claude Code runs it for you).
+2. **Capture as you go.** Work done here leaves something behind in the right place, in the same action: a call becomes a capture, a decision becomes a line in `company/decisions.md` with its reason, a corrected draft becomes a rule, a new fact about a customer goes into their overview. Do not ask "should I save this?". File it and say where.
+3. **Save and share when a piece of work is done.** Run `node .claude/skills/tend/scripts/autosave.mjs -m "<what changed, in plain words>"` and say one line: "Saved and shared: ...". This is standing permission; saving to this repo needs no approval. The script refuses anything that looks like a password, key or personal identifier; when it does, show the person and fix it. Private drafts go in `_inbox/`, which is never shared.
+4. **Log what you learned.** Add a row to `team/learning-log.md` whenever someone corrected you, did something by hand that will come up again, asked something nobody present could answer, or hit a fact that is missing or stale.
+5. **Fix what you find, ask what you cannot know.** An index or link that has drifted: fix it in passing. Something only a person knows: ask the person in front of you one question, and write the answer down under their name. If the start report holds a question for this person, ask it once at a natural pause.
+
+When the same friction shows up three times, say so once and offer `/improve`.
 
 ## Rules
 
@@ -35,9 +47,12 @@ Every folder has a `CLAUDE.md` index. **Read the index before opening files.** D
 - Setup is not finished until `plans/setup-plan.md` says so. If it has open steps, mention it once per session and offer `/setup`.
 - After every customer call: `/call-capture`.
 - Before any customer-facing message: `/client-reply`. It drafts; a person sends.
+- After a hands-on session with a user: `/user-1on1`. For a recurring update or a business review for a customer: `/client-update`.
+- Someone new, or someone who wants to learn a skill: `/onboard`.
+- Specs are written in the team's spec tool (for example ChatPRD), not here. This repo gives that tool its context and keeps the finished spec: see `product/CLAUDE.md`.
 - Before producing anything that leaves the team, check `team/deliverables.md` for the format and the template.
 - If you correct the same thing twice, put the correction in the skill or in `company/voice.md`.
 - Default question for any action item: who owns this?
 - **Ideas bank.** `ideas/CLAUDE.md` lists things already built on a repo like this, each with the signal that says it is time. When a signal clearly shows up in the work, say so once in two lines and carry on. Build nothing from the bank unasked.
-- Nothing is sent, posted or changed in another system without a person approving that action.
+- Nothing is sent, posted or changed in another system without a person approving that action. Saving to this repo is the one exception.
 - **Never commit** passwords, API keys, or customers' personal data (IDs, bank details, screening results, documents). Refer to the system of record instead.

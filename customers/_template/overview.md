@@ -1,12 +1,17 @@
 # {{Customer}}
 
-*Kept current by `/call-capture`. Last updated {{date}}.*
+*Kept current by `/call-capture`, `/user-1on1` and `/client-update`. Last updated {{date}}.*
 
 ## Snapshot
 - **What they are:** {{type, size, location}}
 - **What they use us for:** {{job}}
 - **Plan and since when:** {{plan}}, {{date}}
 - **Our owner:** {{who}}
+
+## What they want from us
+| Goal or success measure, in their words | Said by | When | Where it stands |
+|---|---|---|---|
+| {{goal}} | {{who}} | {{date}} | {{status}} |
 
 ## People
 | Name | Role | Notes |
@@ -23,4 +28,8 @@
 
 ## Calls
 | Date | Topic | File |
+|---|---|---|
+
+## Sessions and updates
+| Date | What | File |
 |---|---|---|

@@ -7,3 +7,4 @@ out.mp4
 _inbox/*
 !_inbox/README.md
 .gif-work/
+.autosave-status

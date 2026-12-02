@@ -2,24 +2,35 @@
 
 A repo that gives a team one shared memory and a set of skills that run on it. Content and skills only: no app, no server. Plain files that people and AI agents both read and write.
 
+You start it once. After that it keeps itself: every session saves what it made, fixes what it finds out of step, and asks one question when it needs something only a person knows. Nobody on the team is the librarian.
+
 By Noa Reikhav. Inspired by Hannah Stulberg's Team OS.
 
 ## The idea in three lines
 
 1. **One shared context.** What the team knows about the company, the product and each customer lives in one place, in plain files, with an index in every folder so an agent can find things without reading everything.
 2. **Skills sit on top of it.** A skill is a recurring job written down once (reply to a customer, capture a call, make a product GIF). Anyone runs it and gets the same shape of output, because it reads the same context.
-3. **Every use feeds it back.** Captures and corrections are written back to the repo, so the tenth reply is better than the first.
+3. **Every use feeds it back.** Captures and corrections are written back to the repo, saved and shared without anyone remembering to, so the tenth reply is better than the first.
+4. **People are brought in, not handed a link.** Everyone is interviewed about their own work at the start, and a tutor teaches each person the company and the skills from the live repo. This is the difference between a repo someone forked and a repo a team works from.
 
 ## Just want to see it work? A product GIF in ten minutes
 
 1. Put this folder next to your app's frontend repo (same parent folder).
-2. Open this folder in Claude Code and type: `/product-gif quick` (or "make a quick GIF of the sign-up flow").
+2. Open this folder in your agent and type: `/product-gif quick` (or "make a quick GIF of the sign-up flow").
 
 It checks what is installed, finds your app repo, reads your real colors and components, offers three flows, and builds a looping GIF and an MP4. Needs Node 22+, Google Chrome and ffmpeg; it tells you the one command to run if something is missing.
 
 ## Start
 
-Open this folder in Claude Code (terminal or the desktop app) and type `/setup`.
+Open this folder in your coding agent and run the setup skill:
+
+| Agent | Type |
+|---|---|
+| Claude Code (terminal or desktop app) | `/setup` |
+| Codex | `$setup` |
+| Grok Build | `/setup` |
+
+Or say "get us started" in any of them. Skill names below are written `/name`; in Codex read that as `$name`.
 
 `/setup` is a team interview, not a form one person fills in. It interviews each teammate about their own work (round the room on one screen, or each person on their own machine), keeps every answer under that person's name in `team/people/`, and merges them into one plan that opens with where the team agrees, where it differs, and who depends on whom. Anyone who joins later types `/setup` and gets the same interview. Then it works through the plan with you:
 
@@ -29,23 +40,52 @@ Open this folder in Claude Code (terminal or the desktop app) and type `/setup`.
 4. **Load voice, style guides and examples.**
 5. **Bring in your existing documentation** (`/context-import`): a planning agent designs the structure, a cheaper agent does the importing, and you get a one-page guide to working with the result.
 6. **Prove it** with one real customer reply and one real product GIF.
+7. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
 
 The first sitting (interviews, the merged plan and one proof) takes about an hour. Hosting, connections and the documentation import take a few more hours spread over the following days, some of it needing whoever administers each system. The plan lives in `plans/setup-plan.md` and `/setup` picks up where it stopped.
+
+## After setup: how it stays alive
+
+| What happens | Who does it |
+|---|---|
+| Work is saved and shared with the team | The agent, at the end of every piece of work. People never type a git command and never have to remember to save. A check stops passwords, keys and personal identifiers from going in |
+| The latest from teammates arrives | The agent, at the start of every session, with a short list of what changed |
+| Indexes, links and customer overviews stay in step | The agent, in passing (`/tend`) |
+| What only a person knows gets written down | The agent asks the person who knows, one question at a time, the next time they are working here |
+| Corrections become rules | The agent asks "is that a rule, or just this case?" and writes rules into the skill or the voice file |
+| Repeated manual work becomes a skill, a template or a page | `/improve` finds it from the evidence, interviews the person who does the work, and builds the smallest fix with them |
+| New people learn the company and the skills | `/onboard`, from a curriculum the team was interviewed for |
+
+`team/learning-log.md` is where all of this leaves a trace.
 
 ## What is in the box
 
 | Path | What it holds |
 |---|---|
-| `CLAUDE.md` | The map. Loaded every session, so it stays short |
+| `CLAUDE.md` | The map and the standing rules. Loaded every session, so it stays short |
 | `company/` | What we do, how we sound, what we decided and why |
-| `customers/` | One folder per customer: an overview that stays current, plus call captures |
-| `product/` | What is live and how we describe it; brand tokens; where the UI code lives |
+| `customers/` | One folder per customer: an overview that stays current, call captures, user sessions, updates and business reviews |
+| `product/` | What is live and how we describe it; brand tokens; where the UI code lives; finished specs |
 | `comms/examples/` | Real messages that went well. The reply skill learns from these |
-| `team/` | Systems and how each is connected, deliverables and their formats, how we work here |
+| `team/` | People, systems, deliverables, the onboarding curriculum, written-down processes, the learning log |
 | `plans/` | The setup plan, the context architecture, the import log |
-| `ideas/` | A bank of things already built on a repo like this (command center, telemetry dashboard, prompt library, onboarding tutor and more), each with the signal that says it is time. The agent suggests one when it sees the need |
-| `.claude/skills/` | `setup`, `context-import`, `client-reply`, `call-capture`, `product-gif` |
+| `ideas/` | A bank of things already built on a repo like this (command center, telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
+| `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |
+
+**Specs are not written here.** Use a tool built for that, such as ChatPRD. This repo is what makes that tool's output good: it holds the customer evidence and the decisions a spec should draw on, and it keeps the finished spec where the next person and the next agent will find it.
+
+## Works with Claude Code, Codex and Grok Build
+
+One set of files serves all three.
+
+| | Instructions | Skills | Automatic save and session start |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md` | `.claude/skills/` | Hooks in `.claude/settings.json` |
+| Grok Build | `CLAUDE.md` | `.claude/skills/` | The agent runs the two scripts, as `CLAUDE.md` tells it to |
+| Codex | `AGENTS.md`, which points at `CLAUDE.md` | `.agents/skills/`, a link to `.claude/skills/` | The agent runs the two scripts, as `CLAUDE.md` tells it to |
+
+On Windows, `.agents/skills` needs git symlinks switched on (`git config core.symlinks true`, with Developer Mode on) before cloning; otherwise copy `.claude/skills` to `.agents/skills`.
 
 ## Add your own skill
 
@@ -53,5 +93,5 @@ Do the job once with Claude, by hand, until the result is right. Then say: "turn
 
 ## Requirements
 
-- Claude Code (terminal or the desktop app).
+- Claude Code, Codex or Grok Build. Node 22+ for the save and health scripts.
 - For `product-gif`: Node 22+, Google Chrome, and `ffmpeg` (`brew install ffmpeg`).

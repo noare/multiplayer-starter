@@ -56,14 +56,14 @@ A general rule that held across all of them: **a skill or a file first, a page l
 **Smallest version.** One markdown table in `product/`, added to whenever someone says "try asking it this".
 
 ## Onboarding tutor
-**What.** A skill that teaches a new teammate from the live repo: the domain, the problem, the product, real usage, strategy, the tools. One module per session, with exercises and checks, progress saved per person.
-**Needs.** A repo with enough real content to teach from.
-**Smallest version.** A skill with three modules (company, customers, how we work here) that quizzes at the end of each.
-**Learned.** Because it reads the live repo it never goes stale, and it is the best test of whether the repo is any good.
+**Installed here** as `/curriculum` (builds the modules from an interview) and `/onboard` (teaches them). What it grows into: role-specific tracks, a manager's view across joiners, modules for partners and contractors.
+**Learned.** Because it reads the live repo it never goes stale, and it is the best test of whether the repo is any good. A curriculum nobody on the team was asked about does not get used.
 
-## Spec workflow
-**What.** A spec template (reasoning at the top, requirements mapped to tickets at the bottom) and a skill that interviews the author, pulls evidence from customer captures, and audits a draft against the format. Review with engineering at about 80 percent.
-**Smallest version.** The template and a one-page skill.
+## Spec hand-off
+**What.** Specs are written and reviewed in a tool built for that (ChatPRD, or whatever the team uses). This repo does the two things that tool cannot: it supplies the evidence (customer captures, decisions and their reasons, what is live) before the spec is written, and it keeps the finished spec next to that evidence afterwards, so the next spec and the next teammate start from it.
+**Smallest version.** A `product/specs/` folder with an index, a line in `team/deliverables.md` saying where specs are written and that the export lands here, and a habit: before writing, ask this repo "what do we know about <topic>, with sources" and paste the answer into the spec tool as context.
+**Next size up.** Connect the spec tool (ChatPRD has an MCP server) so the agent can pull the finished spec in and push the evidence pack out.
+**Not this.** A spec-writing skill here. It would be a worse copy of a tool that already exists.
 
 ## Decision log and strategy queue
 **What.** `company/decisions.md` exists here already. The queue adds a standing list of open strategic questions, a weekly research digest on the top one, and a fixed weekly slot that forces one decision.

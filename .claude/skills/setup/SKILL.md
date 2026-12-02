@@ -1,6 +1,6 @@
 ---
 name: setup
-description: The team onboarding interview for this repo. Built for several people, not one - interviews each teammate (together in a room, or each on their own machine), keeps every person's answers under their name, then merges them into one joint plan that shows where the team agrees and where it differs. Then walks the team through the plan - hosting the repo next to the app repos, connecting each system, linking the app repos for product GIFs and videos, loading voice and examples, importing documentation. Resumable. Use for "/setup", "get us started", "I'm new here, set me up", "join", "continue setup", "connect <system>".
+description: The team onboarding interview for this repo. Built for several people, not one - interviews each teammate (together in a room, or each on their own machine), keeps every person's answers under their name, then merges them into one joint plan that shows where the team agrees and where it differs. Then walks the team through the plan - hosting the repo next to the app repos, connecting each system, linking the app repos for product GIFs and videos, loading voice and examples, importing documentation. Resumable. Use for "/setup", "get us started", "I'm new here, set me up", "join", "continue setup", "connect <system>". Someone joining an already set-up team who wants to learn the company or a skill uses onboard instead.
 ---
 
 # Setup: everyone is interviewed, one plan comes out
@@ -122,7 +122,7 @@ One step at a time. After each step update its status in `plans/setup-plan.md` (
 **For people who do not use git:** they never need its vocabulary. They say "save and share my changes" and you commit with a plain-language message, pull, and push; they say "get the latest" and you pull. If a pull conflicts, resolve it yourself when the two edits are in different places, and ask the person in plain words when they are not.
 
 ### 2. Join (each person)
-Clone next to the app repos, open the folder in Claude, type `/setup`. It will see the roster, run the join interview if the person has no file, then take them through steps 3 and 4 for their own machine. End by having them make one small real change (correct a line in their own people file) and share it, so they have done the full loop once.
+Clone next to the app repos, open the folder in Claude, type `/setup`. It will see the roster, run the join interview if the person has no file, then take them through steps 3 and 4 for their own machine. End by having them make one small real change (correct a line in their own people file) and watch it get saved and shared, so they have seen the full loop once. Then offer `/onboard`: the working-here track for everyone, the business track as well if they are new to the company.
 
 ### 3. Connect the systems (shared config once, sign-in each person)
 **Do not try to connect everything.** Connect the two or three systems the first shared job needs, prove them, then stop; the rest wait until a skill needs them. Budget 10 to 20 minutes per system, and expect some to need that system's admin to approve the connection first: check `team/people/` for who administers it and ask them before starting.
@@ -154,7 +154,12 @@ Run the `context-import` skill. It starts from the documents people named in the
 ### 7. First customer and the proof (two people, not one)
 Create the folder for the most active customer from `customers/_template/`. One person runs `client-reply` on a real inbound message and corrects the draft; for every correction ask "is that a rule?" and write the rules into `company/voice.md`. Then a **second person** runs it on a different message without any briefing. If their draft already reflects the first person's corrections, the team has seen the point of the whole thing. Say so.
 
-### 8. Close
+### 8. Build the onboarding curriculum (the owner, with the most recent joiner if there is one)
+Run the `curriculum` skill. It interviews the owner about what a new person has to be able to do, maps the answers onto what is now in the repo, and lists what the team knows and has not written down. Do this after the import, not before: it needs real content to point at. Then have **one person who is not the owner** take one working-here module with `/onboard`. If they can run a skill on their own work at the end of it, the repo is ready for the rest of the team.
+
+### 9. Close
 - Search for `{{` outside `_template` files and list what is still unfilled, with an owner for each. Files no step has filled yet (for example `company/decisions.md`) are listed as "fills as you go", not as gaps.
 - Remove the setup comment from root `CLAUDE.md`.
+- Check the repo keeps itself: the session-start report runs, a change made in this session was saved and shared without anyone asking, and `node .claude/skills/tend/scripts/health.mjs` is clean or its findings are in the learning log.
+- Say how it stays current from here: every session saves what it makes, fixes what it finds, and asks one question when it needs something only a person knows. Nobody has to manage it. `/improve` is for when something keeps happening.
 - End with: what works now, what each person still has to do on their own machine, what is blocked and on whom, and the open "differences" with their owners.
