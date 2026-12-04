@@ -18,7 +18,9 @@ The app's code is in app/ in this repo. Read app/README.md first and follow it
 where it is more specific than this prompt.
 
 1. Check we are ready. Read plans/setup-plan.md. If hosting this repo on GitHub
-   or GitLab is not done, stop and say so: the app needs it.
+   or GitLab is not done, stop and say so: the app needs it. Check that origin
+   is a private repo our company owns, not the public starter it was copied
+   from. Everything below is deployed from our copy and reads our copy.
 
 2. Run it here first. In app/, run npm install and npm run dev. Check the line
    it prints saying which folder it is reading: it must be this repo, not the

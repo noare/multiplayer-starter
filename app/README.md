@@ -73,7 +73,7 @@ To point the app somewhere else (the sample again, or another checkout), set `CO
 
 These steps use Vercel, which is where I run it. It is a standard Next.js app and runs anywhere Next.js does.
 
-1. **Import your team's repo in Vercel and set Root Directory to `app`.** The repo has to be hosted on GitHub or GitLab first, which `/setup` does. Vercel builds only when something under `app/` changes, so saving a document does not trigger a deploy.
+1. **Import your team's repo in Vercel and set Root Directory to `app`.** That means your own private copy of the starter, the one `/setup` hosted on GitHub or GitLab for you. You deploy from your copy and it reads your copy; the public starter is only where the code came from. Vercel builds only when something under `app/` changes, so saving a document does not trigger a deploy.
 2. **Give the site access to the repo's files.** On GitHub, create a fine-grained personal access token limited to this one repo, with *Contents: read and write*. In Vercel's environment variables set `GITHUB_REPO` (`owner/name`, this same repo), `GITHUB_TOKEN` and `GIT_BRANCH`. GitLab works too; the names are in `.env.example`.
 3. **Put it behind a sign-in.** Set `NEXTAUTH_URL` to the site's address, `NEXTAUTH_SECRET` to a long random string (`openssl rand -base64 32`), and `ALLOWED_EMAIL_DOMAIN` to your company's domain. Then one of:
    - **Google.** In Google Cloud, under *APIs & Services → Credentials*, create an OAuth client of type *Web application*. Add `<your site>/api/auth/callback/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.

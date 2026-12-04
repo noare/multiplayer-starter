@@ -4,7 +4,7 @@ A repo that gives a team one shared memory and a set of skills that run on it. P
 
 You start it once. After that it keeps itself: every session saves what it made, fixes what it finds out of step, and asks one question when it needs something only a person knows. Nobody on the team is the librarian.
 
-By Noa Reikhav. Inspired by Hannah Stulberg's Team OS.
+By Noa Reikhav. Inspired by Hannah Stulberg's Team OS. MIT licensed, all of it: take it, change it, make it yours.
 
 ## Two layers
 
@@ -30,6 +30,15 @@ See the app running on a fictional company: [noareikhav.com/multiplayer-demo](ht
 2. Open this folder in your agent and type: `/product-gif quick` (or "make a quick GIF of the sign-up flow").
 
 It checks what is installed, finds your app repo, reads your real colors and components, offers three flows, and builds a looping GIF and an MP4. Needs Node 22+, Google Chrome and ffmpeg; it tells you the one command to run if something is missing.
+
+## Get your own copy
+
+This repo is a template. Everything you do from here on, including hosting, saving and deploying the app, happens in your copy, never in this one.
+
+- **On GitHub:** press **Use this template**, then **Create a new repository**. Choose your company's organization and set it to **Private**. Then clone your new repo.
+- **Anywhere else, or just to look around:** clone or download this repo. `/setup` moves it to a private repo of your own in its first step.
+
+Do not use Fork for a team: a fork of a public repo is public, and this repo will hold what your team knows about its customers.
 
 ## Start
 

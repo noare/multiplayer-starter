@@ -113,7 +113,7 @@ Mark `team/people/CLAUDE.md` with the merge date. If someone is interviewed afte
 One step at a time. After each step update its status in `plans/setup-plan.md` (`todo` → `done`, or `blocked: <why and who>`). The optional app step can also end as `later` or `skipped`; neither counts as an open step. Steps marked **each person** are tracked per person in `team/people/CLAUDE.md`, because every teammate does them on their own machine. Stop cleanly when time runs out; the plan holds the state.
 
 ### 1. Host the repo (once, the owner or an engineer)
-1. Make the first commit locally if there is none.
+1. Make the first commit locally if there is none. Check where `origin` points (`git remote -v`). If it is the public starter this was copied from (`noare/multiplayer-starter`) or any repo the team does not own, it is not theirs to save to: rename that remote to `starter` (`git remote rename origin starter`) and carry on. The team's own private repo, created below, becomes `origin`. If the copy is a public fork, say so plainly and create a new private repo instead: this repo will hold customer context.
 2. Check which CLI is present (`gh` or `glab`), whether it is signed in, and **whether that account belongs to the company's organization or group and may create repos there**. A personal account is not enough.
 3. If the person at the keyboard can create it: walk through creating the private repo in the organization and pushing. Ask before running anything that creates or pushes.
 4. If they cannot: write a short "send this to your admin" note (who, the exact command or clicks, the repo name, who to invite) and mark the step `blocked: <admin's name>`. Carry on with the steps that do not need hosting.
