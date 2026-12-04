@@ -1,0 +1,267 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { AtSign, ArrowRight, ChevronDown, ChevronRight, MessageSquare, Sparkles } from 'lucide-react';
+import clsx from 'clsx';
+import { formatDistanceToNow } from 'date-fns';
+import type { InboxItem } from '@/app/api/inbox/route';
+import { renderWithMentions } from './comment-sidebar';
+
+type Status = 'unread' | 'resurfaced' | 'handled';
+
+function statusOf(item: InboxItem): Status {
+  if (!item.myLatestEngagementAt) return 'unread';
+  if (item.myLatestEngagementAt < item.latestActivityAt) return 'resurfaced';
+  return 'handled';
+}
+
+export function InboxView() {
+  const [items, setItems] = useState<InboxItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showHandled, setShowHandled] = useState(false);
+
+  useEffect(() => {
+    let cancel = false;
+    fetch('/api/inbox')
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        return (await r.json()) as { items: InboxItem[] };
+      })
+      .then((d) => !cancel && setItems(d.items))
+      .catch((e: Error) => !cancel && setError(e.message));
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  const { needsAttention, handled } = useMemo(() => {
+    if (!items) return { needsAttention: [], handled: [] };
+    const needsAttention: InboxItem[] = [];
+    const handled: InboxItem[] = [];
+    for (const it of items) {
+      if (statusOf(it) === 'handled') handled.push(it);
+      else needsAttention.push(it);
+    }
+    return { needsAttention, handled };
+  }, [items]);
+
+  return (
+    <div className="max-w-3xl py-6">
+      <header className="flex items-center gap-2 mb-2">
+        <AtSign className="h-5 w-5 text-accent-ink" />
+        <h1 className="font-serif text-3xl font-semibold tracking-tight">Mentions</h1>
+      </header>
+      <p className="text-sm text-ink-600 mb-8">
+        Threads where you've been tagged. Once you reply, the thread moves to{' '}
+        <em>Handled</em> — it'll pop back up here if anyone adds new activity.
+      </p>
+
+      {error && <p className="text-sm text-ink-500">Couldn't load mentions: {error}</p>}
+      {!items && !error && <InboxSkeleton />}
+
+      {items && (
+        <>
+          {needsAttention.length === 0 && handled.length === 0 && (
+            <div className="rounded-xl border border-dashed border-ink-200 p-8 text-center text-ink-500 text-sm">
+              <MessageSquare className="h-5 w-5 mx-auto mb-2 opacity-50" />
+              No mentions. You'll see them here when someone tags you.
+            </div>
+          )}
+
+          {needsAttention.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader
+                label="Needs attention"
+                count={needsAttention.length}
+                accent
+              />
+              <ul className="space-y-3">
+                {needsAttention.map((it) => (
+                  <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {needsAttention.length === 0 && handled.length > 0 && (
+            <div className="rounded-xl border border-dashed border-ink-200 p-6 text-center text-ink-500 text-sm mb-10">
+              <Sparkles className="h-5 w-5 mx-auto mb-2 opacity-60 text-accent-ink" />
+              You're all caught up. {handled.length} handled thread
+              {handled.length === 1 ? '' : 's'} below.
+            </div>
+          )}
+
+          {handled.length > 0 && (
+            <section>
+              <button
+                onClick={() => setShowHandled((s) => !s)}
+                className="w-full flex items-center gap-2 mb-3 text-left group"
+              >
+                {showHandled ? (
+                  <ChevronDown className="h-4 w-4 text-ink-400 group-hover:text-ink-700" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-ink-400 group-hover:text-ink-700" />
+                )}
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink-500">
+                  Handled
+                </span>
+                <span className="text-xs text-ink-400">{handled.length}</span>
+              </button>
+              {showHandled && (
+                <ul className="space-y-3">
+                  {handled.map((it) => (
+                    <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} dimmed />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function SectionHeader({
+  label,
+  count,
+  accent,
+}: {
+  label: string;
+  count: number;
+  accent?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2 mb-3">
+      <span
+        className={clsx(
+          'text-xs font-semibold uppercase tracking-wider',
+          accent ? 'text-accent-ink' : 'text-ink-500',
+        )}
+      >
+        {label}
+      </span>
+      <span className="text-xs text-ink-400">{count}</span>
+    </div>
+  );
+}
+
+function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) {
+  const status = statusOf(item);
+  // Show the most-recent mention (newest is most actionable).
+  const mention = item.mentions[0];
+
+  return (
+    <li
+      className={clsx(
+        'rounded-lg border bg-white p-4 shadow-soft transition-colors',
+        dimmed
+          ? 'border-ink-200 opacity-70 hover:opacity-100'
+          : 'border-ink-200 hover:border-ink-300',
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <Avatar name={mention.authorName ?? mention.author} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+            <span className="text-sm font-semibold text-ink-900">
+              {mention.authorName ?? mention.author}
+            </span>
+            <span className="text-[11px] text-ink-400">
+              {timeAgo(mention.created)}
+            </span>
+            {mention.isReply && (
+              <span className="text-[10px] uppercase tracking-wider font-medium text-ink-500 bg-ink-100 px-1.5 py-0.5 rounded">
+                reply
+              </span>
+            )}
+            {status === 'resurfaced' && (
+              <span className="text-[10px] uppercase tracking-wider font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                new activity
+              </span>
+            )}
+            {item.mentions.length > 1 && (
+              <span className="text-[10px] text-ink-500">
+                · {item.mentions.length}× tagged
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-ink-800 whitespace-pre-wrap mb-3">
+            {renderWithMentions(mention.body)}
+          </p>
+          <div className="text-xs text-ink-500 flex items-center gap-2 mb-2">
+            <span className="truncate">on</span>
+            <Link
+              href={`/doc/${item.docPath}`}
+              className="font-medium text-accent-ink underline-offset-2 hover:underline truncate"
+            >
+              {prettyPath(item.docPath)}
+            </Link>
+          </div>
+          <blockquote className="text-[11px] italic text-ink-500 border-l-2 border-thread-unresolved pl-2 line-clamp-2 mb-3">
+            {item.quote}
+          </blockquote>
+          <div className="flex items-center justify-between">
+            <Link
+              href={`/doc/${item.docPath}#comment-${item.commentId}`}
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink hover:underline"
+            >
+              Open thread <ArrowRight className="h-3 w-3" />
+            </Link>
+            {status === 'handled' && item.myLatestEngagementAt && (
+              <span className="text-[10px] text-ink-400 italic">
+                You replied {timeAgo(item.myLatestEngagementAt)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function InboxSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="rounded-lg border border-ink-200 bg-white p-4">
+          <div className="flex gap-3">
+            <div className="h-8 w-8 rounded-full bg-ink-100" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3 w-1/3 bg-ink-100 rounded" />
+              <div className="h-4 w-full bg-ink-100 rounded" />
+              <div className="h-4 w-4/6 bg-ink-100 rounded" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(/[\s.@]/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() ?? '')
+    .join('');
+  return (
+    <div className="h-8 w-8 shrink-0 rounded-full bg-accent/20 text-accent-ink text-xs font-semibold flex items-center justify-center">
+      {initials}
+    </div>
+  );
+}
+
+function prettyPath(path: string): string {
+  return path.replace(/\.md$/, '').split('/').join(' / ');
+}
+
+function timeAgo(iso: string): string {
+  try {
+    return formatDistanceToNow(new Date(iso), { addSuffix: true });
+  } catch {
+    return iso;
+  }
+}

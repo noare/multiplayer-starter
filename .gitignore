@@ -8,3 +8,8 @@ _inbox/*
 !_inbox/README.md
 .gif-work/
 .autosave-status
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+!.env.example

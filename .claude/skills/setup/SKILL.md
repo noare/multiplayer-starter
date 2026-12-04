@@ -110,7 +110,7 @@ Mark `team/people/CLAUDE.md` with the merge date. If someone is interviewed afte
 
 ## Work the plan
 
-One step at a time. After each step update its status in `plans/setup-plan.md` (`todo` → `done`, or `blocked: <why and who>`). Steps marked **each person** are tracked per person in `team/people/CLAUDE.md`, because every teammate does them on their own machine. Stop cleanly when time runs out; the plan holds the state.
+One step at a time. After each step update its status in `plans/setup-plan.md` (`todo` → `done`, or `blocked: <why and who>`). The optional app step can also end as `later` or `skipped`; neither counts as an open step. Steps marked **each person** are tracked per person in `team/people/CLAUDE.md`, because every teammate does them on their own machine. Stop cleanly when time runs out; the plan holds the state.
 
 ### 1. Host the repo (once, the owner or an engineer)
 1. Make the first commit locally if there is none.
@@ -157,7 +157,15 @@ Create the folder for the most active customer from `customers/_template/`. One 
 ### 8. Build the onboarding curriculum (the owner, with the most recent joiner if there is one)
 Run the `curriculum` skill. It interviews the owner about what a new person has to be able to do, maps the answers onto what is now in the repo, and lists what the team knows and has not written down. Do this after the import, not before: it needs real content to point at. Then have **one person who is not the owner** take one working-here module with `/onboard`. If they can run a skill on their own work at the end of it, the repo is ready for the rest of the team.
 
-### 9. Close
+### 9. The app (optional; the owner, with whoever deploys web apps)
+The repo ships a site in `app/`: the documents in a browser with comments, a daily digest and project status pages, behind the company sign-in. Ask one question: **"Do you want the app now, later, or not at all?"** Say what it gives in two lines and what it costs: someone who can deploy a web app, an hour, and an administrator for the sign-in.
+- **Now:** follow `plans/app-setup.md` from its step 1. It keeps its own checks; mark this step `done` only when its "prove the gate" step has passed.
+- **Later:** mark the step `later` with what would make it worth it (usually: people who do not work in a coding agent need a way in). Mention that `cd app && npm install && npm run dev` shows it on their own files with nothing to set up.
+- **Not at all:** mark it `skipped`. Offer to delete the `app/` folder and `team.yaml`; delete only on a yes.
+
+Do not ask this before step 6 is done: the app is worth seeing once the repo has real content in it.
+
+### 10. Close
 - Search for `{{` outside `_template` files and list what is still unfilled, with an owner for each. Files no step has filled yet (for example `company/decisions.md`) are listed as "fills as you go", not as gaps.
 - Remove the setup comment from root `CLAUDE.md`.
 - Check the repo keeps itself: the session-start report runs, a change made in this session was saved and shared without anyone asking, and `node .claude/skills/tend/scripts/health.mjs` is clean or its findings are in the learning log.

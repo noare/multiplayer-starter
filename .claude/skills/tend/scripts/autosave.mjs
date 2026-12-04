@@ -59,7 +59,7 @@ const PATTERNS = [
   [/\bgh[pousr]_[A-Za-z0-9]{30,}\b/, 'a GitHub token'],
   [/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/, 'a Slack token'],
   [/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/, 'a signed token'],
-  [/\b(password|passwd|secret|api[_-]?key)\b\s*[:=]\s*["']?[^\s"'{}<>]{8,}/i, 'what looks like a password or key'],
+  [/\b(password|passwd|secret|api[_-]?key)\b\s*[:=]\s*["']?(?!process\.env\b)[^\s"'{}<>]{8,}/i, 'what looks like a password or key'], // code that reads a setting by name holds no value
   [/\b\d{3}-\d{2}-\d{4}\b/, 'what looks like a social security number'],
   [/\b(?:\d[ -]?){15,16}\b/, 'what looks like a card number'],
 ];
@@ -68,6 +68,7 @@ const blocked = [];
 for (const file of changed) {
   const p = join(root, file);
   if (!existsSync(p) || !statSync(p).isFile()) continue;
+  if (/(^|\/)\.env\.example$/.test(file)) continue; // a list of setting names with no values
   if (/(^|\/)\.env(\.|$)/.test(file)) { blocked.push(`${file}: an environment file`); continue; }
   if (!TEXT.test(file) || statSync(p).size > 2_000_000) continue;
   // Only look at what is new in this change, not the whole file.

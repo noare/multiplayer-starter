@@ -10,12 +10,12 @@ By Noa Reikhav. Inspired by Hannah Stulberg's Team OS.
 
 | Layer | What it is | What it takes |
 |---|---|---|
-| **1. This repo** | The shared context and the skills. Content only: no app, no server. Everything on this page | An hour for the first sitting, in the coding agent you already use |
-| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, gets a daily digest of what changed, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. [The app's repo](https://github.com/noare/multiplayer-app) |
+| **1. The shared context** | Plain files and the skills that run on them. No server, nothing to deploy. Everything on this page | An hour for the first sitting, in the coding agent you already use |
+| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, gets a daily digest of what changed, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. The code is in [`app/`](app/README.md) |
 
-Start with layer 1. It is complete without the app. Add the app when the people who do not live in a coding agent need a way in, or when you want two things that only exist with it: discussion kept as context, and status that writes itself.
+Both layers are in this one repo. Start with layer 1. It is complete without the app, and `/setup` asks once whether you want the app now, later or not at all. Add the app when the people who do not live in a coding agent need a way in, or when you want two things that only exist with it: discussion kept as context, and status that writes itself.
 
-See the app running on a fictional company: [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. To put it on your repo, open this folder in your agent and say "set up the app"; the prompt is in `plans/app-setup.md`.
+See the app running on a fictional company: [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. To try it on your own machine: `cd app && npm install && npm run dev`. To put it in front of the team behind your company sign-in, open this folder in your agent and say "set up the app"; the prompt is in `plans/app-setup.md`.
 
 ## The idea in three lines
 
@@ -52,6 +52,7 @@ Or say "get us started" in any of them. Skill names below are written `/name`; i
 5. **Bring in your existing documentation** (`/context-import`): a planning agent designs the structure, a cheaper agent does the importing, and you get a one-page guide to working with the result.
 6. **Prove it** with one real customer reply and one real product GIF.
 7. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
+8. **The app, if you want it.** One question: now, later or not at all. "Now" runs it on your files and puts it behind your company sign-in.
 
 The first sitting (interviews, the merged plan and one proof) takes about an hour. Hosting, connections and the documentation import take a few more hours spread over the following days, some of it needing whoever administers each system. The plan lives in `plans/setup-plan.md` and `/setup` picks up where it stopped.
 
@@ -81,6 +82,7 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 | `team/` | People, systems, deliverables, the onboarding curriculum, written-down processes, the learning log |
 | `plans/` | The setup plan, the context architecture, the import log, and the prompt that sets up the app (`app-setup.md`) |
 | `ideas/` | A bank of things already built on a repo like this (telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
+| `app/` | The optional site: documents with comments, a daily digest, project status pages. Code only; it reads the folders above. Delete the folder if you will never use it |
 | `team.yaml` | The roster the app reads for @-mentions. Empty until you set up the app |
 | `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |
@@ -106,4 +108,5 @@ Do the job once with Claude, by hand, until the result is right. Then say: "turn
 ## Requirements
 
 - Claude Code, Codex or Grok Build. Node 22+ for the save and health scripts.
+- For the app: Node 20+, and for a deployment a host for a Next.js app (Vercel works on its free plan).
 - For `product-gif`: Node 22+, Google Chrome, and `ffmpeg` (`brew install ffmpeg`).

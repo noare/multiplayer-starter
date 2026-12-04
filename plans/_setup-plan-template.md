@@ -1,6 +1,6 @@
 # Setup plan
 
-*Written by `/setup` on {{date}} from the interview. Owner: {{name}}. Statuses: `todo`, `done`, `blocked: why and who`.*
+*Written by `/setup` on {{date}} from the interview. Owner: {{name}}. Statuses: `todo`, `done`, `blocked: why and who`; the optional app step can also be `later` or `skipped`.*
 
 *Merged from: {{names}}. Waiting on: {{names, or nobody}}.*
 
@@ -32,7 +32,8 @@
 | 5 | Voice, style and examples | the group | todo |
 | 6 | Import documentation (`/context-import`) | owner | todo |
 | 7 | First customer and the two-person proof | two people | todo |
-| 8 | Close | owner | todo |
+| 8 | The app, optional (`plans/app-setup.md`) | owner, with whoever deploys web apps | todo |
+| 9 | Close | owner | todo |
 
 ## Open questions
 | Question | Who would know | Asked |

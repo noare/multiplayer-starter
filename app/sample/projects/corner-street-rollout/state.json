@@ -1,0 +1,115 @@
+{
+  "slug": "corner-street-rollout",
+  "generatedAt": "2026-12-03T22:15:00.000Z",
+  "source": "bootstrap",
+  "synced": {
+    "jira": "2026-12-03T22:15:00.000Z",
+    "slack": "2026-12-03T22:15:00.000Z",
+    "email": null
+  },
+  "items": {
+    "P1": {
+      "state": "progress",
+      "confidence": "high",
+      "since": "2026-11-27T14:00:00.000Z",
+      "lastSignal": "2026-12-03T16:40:00.000Z",
+      "evidence": [
+        {
+          "when": "2026-12-03T16:40:00.000Z",
+          "source": "jira",
+          "url": "https://tracker.larkspur.example/browse/LKS-212",
+          "text": "LKS-212 is In Progress; the cross-clinic offer is behind a setting"
+        }
+      ]
+    },
+    "P2": {
+      "state": "stuck",
+      "stuckWhere": "customer",
+      "stuckDetail": "Nobody at Corner Street has confirmed who can authorize the second practice system",
+      "confidence": "medium",
+      "since": "2026-12-02T15:00:00.000Z",
+      "lastSignal": "2026-12-02T15:00:00.000Z",
+      "evidence": [
+        {
+          "when": "2026-12-02T15:00:00.000Z",
+          "source": "slack",
+          "text": "Jonas asked the operations lead who holds the admin login. No reply yet"
+        }
+      ]
+    },
+    "P3": {
+      "state": "next",
+      "confidence": "high",
+      "lastSignal": "2026-11-24T10:01:00.000Z",
+      "evidence": [
+        {
+          "when": "2026-11-24T10:01:00.000Z",
+          "source": "manual",
+          "text": "Decided Nov 24; work starts after the shared waitlist ships"
+        }
+      ]
+    },
+    "P4": {
+      "state": "next",
+      "confidence": "high",
+      "evidence": []
+    },
+    "P5": {
+      "state": "next",
+      "confidence": "high",
+      "evidence": []
+    },
+    "P6": {
+      "state": "next",
+      "confidence": "high",
+      "evidence": []
+    }
+  },
+  "extraItems": [],
+  "changes": [
+    {
+      "when": "2026-12-03T16:40:00.000Z",
+      "kind": "evidence",
+      "rank": "P1",
+      "text": "Shared waitlist: the cross-clinic offer is built behind a setting",
+      "source": "jira",
+      "url": "https://tracker.larkspur.example/browse/LKS-212"
+    },
+    {
+      "when": "2026-12-02T15:00:00.000Z",
+      "kind": "state",
+      "rank": "P2",
+      "text": "Connect the second practice system moved to Stuck, on the customer",
+      "source": "slack"
+    }
+  ],
+  "flags": [
+    {
+      "severity": "warn",
+      "text": "P2 is due Dec 4 and is waiting on the customer",
+      "detail": "Two clinics cannot go live without the second practice system connected.",
+      "rank": "P2"
+    }
+  ],
+  "comms": {
+    "waitingOnUs": [
+      {
+        "who": "Operations lead",
+        "topic": "Can patients text back a question?",
+        "since": "2026-11-30T00:00:00.000Z",
+        "owner": "Dana Whitfield"
+      }
+    ],
+    "waitingOnThem": [
+      {
+        "who": "Operations lead",
+        "topic": "Who can authorize the second practice system",
+        "since": "2026-12-02T00:00:00.000Z",
+        "owner": "Jonas Becker"
+      }
+    ],
+    "touches": []
+  },
+  "checklistAuto": {},
+  "cursors": {}
+}

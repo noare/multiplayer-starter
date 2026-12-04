@@ -4,7 +4,7 @@ Built and run by Noa Reikhav on a product team's shared-context repo. Each entry
 
 A general rule that held across all of them: **a skill or a file first, a page later, an integration last.** Most of these delivered most of their value as a skill writing a markdown file, before any interface existed.
 
-**Four of these now come ready-made.** The docs site with comments, the mentions inbox, the daily digest and the command center are in the app that goes with this starter: https://github.com/noare/multiplayer-app. To put it on this repo, follow `plans/app-setup.md`. The entries below still say what each one is and the smallest version to try first.
+**Four of these now come ready-made.** The docs site with comments, the mentions inbox, the daily digest and the command center are in the app that ships in this repo's `app/` folder. To put it in front of the team, follow `plans/app-setup.md`. The entries below still say what each one is and the smallest version to try first.
 
 ---
 

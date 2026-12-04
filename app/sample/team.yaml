@@ -1,0 +1,21 @@
+# team.yaml: the roster the site reads.
+#
+# Used by the @-mention picker in comments and by Slack notifications.
+# `email` must match the address a person signs in with.
+# Slack lookup is automatic by email; set `slack:` by hand only if it fails.
+
+- email: dana@larkspur.example
+  name: Dana Whitfield
+  role: Head of Product
+
+- email: marco@larkspur.example
+  name: Marco Silva
+  role: Engineering lead
+
+- email: priya@larkspur.example
+  name: Priya Nair
+  role: Product designer
+
+- email: jonas@larkspur.example
+  name: Jonas Becker
+  role: Customer success

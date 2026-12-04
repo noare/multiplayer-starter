@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we work</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--paper:#f8f6f1;--panel:#fffefc;--rule:#cbc7be;--warm:#6b655e;--ink:#14161a;--pen:#1f3fbf;--pen-ink:#16308f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:Karla,system-ui,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:0 28px 72px}
+.bar{display:flex;justify-content:space-between;gap:16px;padding:22px 0 14px;border-bottom:1px solid var(--rule);font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.bar span{color:var(--pen-ink)}
+.bar a{color:var(--warm);text-decoration:none}
+.bar a:hover{color:var(--pen-ink)}
+h1{font-family:"League Spartan",Futura,sans-serif;font-weight:700;font-size:clamp(44px,7vw,80px);line-height:.98;letter-spacing:-.015em;margin:44px 0 18px;max-width:13ch}
+.lead{font-size:20px;color:#3a3733;max-width:56ch}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0;margin-top:48px;border-top:1px solid var(--ink)}
+.rule{padding:24px 28px 26px 0;border-bottom:1px solid var(--rule)}
+.rule:nth-child(even){padding-left:28px;border-left:1px solid var(--rule)}
+.n{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:var(--pen-ink);letter-spacing:.06em}
+h2{font-family:"League Spartan",Futura,sans-serif;font-weight:700;font-size:26px;line-height:1.1;margin:8px 0 8px}
+.rule p{color:#3a3733;max-width:38ch}
+@media (max-width:700px){.grid{grid-template-columns:1fr}.rule:nth-child(even){padding-left:0;border-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><span>Team</span><a href="/doc/team/how-we-work.md">Read the document</a></div>
+  <h1>Four rules, one shared context.</h1>
+  <p class="lead">A visual page is an HTML file that sits next to a document, with the same name. The app serves it as it is, so a page that needs a layout of its own can have one.</p>
+  <div class="grid">
+    <div class="rule"><div class="n">01</div><h2>Capture the call the same day</h2><p>In the customer's folder, in the customer's words.</p></div>
+    <div class="rule"><div class="n">02</div><h2>Argue in the document</h2><p>Comment on the sentence. Resolve the thread when it is settled. It stays in the file.</p></div>
+    <div class="rule"><div class="n">03</div><h2>Nobody writes a status update</h2><p>People rank the plan. The status page shows what happened.</p></div>
+    <div class="rule"><div class="n">04</div><h2>Read the digest</h2><p>Every morning, on the home page: what changed yesterday.</p></div>
+  </div>
+</div>
+</body>
+</html>

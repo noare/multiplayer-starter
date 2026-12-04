@@ -1,0 +1,140 @@
+# Team OS app
+
+A site for a team's shared context. It is the optional second layer of this starter: the repo gives your team plain files that people and agents both work from, and this app gives everyone a place to read them, discuss them and see where things stand, without touching git.
+
+It lives in this `app/` folder and reads the rest of the repo. If you never run it, nothing else in the starter changes.
+
+By Noa Reikhav. MIT licensed. Take it, bend it, make it yours.
+
+## What it does
+
+| | |
+|---|---|
+| **Documents** | Every markdown file in your team's repo, in a sidebar, readable and editable in the browser. Each save is a commit with the editor's name on it. Search across all of it. |
+| **Discussion that stays** | Highlight a sentence and comment on it, the way you would in Google Docs. @-mention a teammate and it lands in their inbox. Resolving a thread closes it without deleting it: the thread stays in the file, so the next person, or the next agent, gets the reasoning as well as the result. |
+| **A daily digest** | Every morning the home page says what changed yesterday and which discussions opened or closed. Nobody writes it. |
+| **Project status that writes itself** | One page per project. People write and rank the plan. The state of each item is worked out from your tracker and your team's chat, with the evidence linked. If the page is wrong, you fix the source, never the page. |
+| **Two more ways to show a document** | A document can have a visual page (an HTML file next to it, served as it is), and the customer data map has its own filterable view. |
+
+Two of these are blueprints from [noareikhav.com/blueprints](https://www.noareikhav.com/blueprints) that need an app to exist: *Discussion as context* and *Status that writes itself*.
+
+**See it running:** [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. That is a larger fictional company on the same code.
+
+## Run it in five minutes
+
+You need Node 20 or newer.
+
+From the root of the repo:
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. There is nothing to configure and no sign-in on your own machine.
+
+What you see depends on where the repo is. Before `/setup` has run, the app opens the sample content in `app/sample/` (a fictional four-person company), as that company's head of product. Once `/setup` has filled in the repo, it opens your own files. The terminal says which one it is reading.
+
+Things to try on the sample:
+
+1. Open **Product → Decisions → Reminders By Text**. Read the discussion on the right, then the **Resolved** tab.
+2. Open the file itself, `app/sample/product/decisions/reminders-by-text.md`, and scroll to the end. The threads are there, in the file. That is what an agent reads.
+3. Highlight a sentence, comment, mention someone.
+4. Open **Project status**, then the project.
+5. Write today's digest: open http://localhost:3000/api/cron/daily-digest, then go back to the home page.
+
+Running locally, a save writes the file and does not commit it; the repo's own save step picks it up like any other change. Deployed, every save is a commit.
+
+## Put it on your team's content
+
+The app holds no content of its own. It reads and writes the repo it sits in. The quickest way is to open the repo in your agent and say "set up the app": the prompt in `plans/app-setup.md` does everything on this page with you. By hand:
+
+**1. Add three things at the root of the repo.** The examples are in `app/sample/`:
+
+| File | What it is |
+|---|---|
+| `team.yaml` | The roster: one entry per person, with the email they sign in with. It feeds the @-mention picker. The starter ships an empty one. |
+| `projects/<name>/plan.md` | One per project you want a status page for. `app/sample/projects/corner-street-rollout/plan.md` shows the format. |
+| `daily/` | Nothing to add. The digest writes here. |
+
+**2. Describe your team in `app/team-os.config.ts`.** Name, owner, the email domain allowed in, and `navSections`, which is the list of folders in the sidebar. It ships with the starter's folders.
+
+**3. Say who you are locally**, so your comments carry your name. In `app/.env.local`:
+
+```bash
+LOCAL_USER_NAME=Your Name
+LOCAL_USER_EMAIL=you@yourcompany.com
+```
+
+To point the app somewhere else (the sample again, or another checkout), set `CONTENT_DIR` in the same file.
+
+## Deploy it
+
+These steps use Vercel, which is where I run it. It is a standard Next.js app and runs anywhere Next.js does.
+
+1. **Import your team's repo in Vercel and set Root Directory to `app`.** The repo has to be hosted on GitHub or GitLab first, which `/setup` does. Vercel builds only when something under `app/` changes, so saving a document does not trigger a deploy.
+2. **Give the site access to the repo's files.** On GitHub, create a fine-grained personal access token limited to this one repo, with *Contents: read and write*. In Vercel's environment variables set `GITHUB_REPO` (`owner/name`, this same repo), `GITHUB_TOKEN` and `GIT_BRANCH`. GitLab works too; the names are in `.env.example`.
+3. **Put it behind a sign-in.** Set `NEXTAUTH_URL` to the site's address, `NEXTAUTH_SECRET` to a long random string (`openssl rand -base64 32`), and `ALLOWED_EMAIL_DOMAIN` to your company's domain. Then one of:
+   - **Google.** In Google Cloud, under *APIs & Services → Credentials*, create an OAuth client of type *Web application*. Add `<your site>/api/auth/callback/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+   - **Your company's single sign-on** (Okta, Microsoft Entra ID, Auth0, anything that speaks OpenID Connect). Register a web application with the redirect URI `<your site>/api/auth/callback/sso`. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_NAME`.
+
+   Either way, only people with an email on your domain get in. The app never runs open on a deployment: with no sign-in configured, the sign-in page says so and lets nobody through.
+4. **Set `CRON_SECRET`** to another long random string. `vercel.json` schedules the digest daily and the status refresh hourly. Vercel's free plan runs a schedule at most once a day, so on that plan change the second schedule to daily, or call the two addresses from any scheduler you already have:
+
+   ```bash
+   curl -H "Authorization: Bearer $CRON_SECRET" https://<your site>/api/cron/daily-digest
+   curl -H "Authorization: Bearer $CRON_SECRET" https://<your site>/api/cron/command-center
+   ```
+
+## What is optional
+
+Everything in this table can be left out. The app says less, and nothing breaks.
+
+| Connection | With it | Without it |
+|---|---|---|
+| **Slack** (`SLACK_BOT_TOKEN`) | An @-mention sends a direct message. Status pages read the channels a plan lists. | Mentions show in the inbox only. |
+| **Jira** (`JIRA_SITE`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) | Status pages take each item's state from its ticket. | Item states are the ones people set from the menu on the project page. |
+| **A model key** (`ANTHROPIC_API_KEY`) | The digest is written as a short narrative, most important change first. Status pages also read what was said in Slack about each item. | The digest is a plain list of what changed and which threads opened or closed. |
+
+A plain word on status. It writes itself when the app can see where the work happens: today that means Jira for tickets and Slack for conversation, with a model key to read the conversation. Without them, the project page still shows the ranked plan, what is late and what is stuck, from states your team sets by hand. If your team uses another tracker, `lib/command-center/jira.ts` is where to start.
+
+## Make it look like yours
+
+| What | Where |
+|---|---|
+| Site name, tagline | `brand` in `team-os.config.ts` (every path in this table is inside `app/`) |
+| Logo | Put a file in `public/` and set `brand.logo` to its path, for example `/logo.svg` |
+| Browser tab icon | `app/icon.svg` |
+| Colours | `tailwind.config.ts`. `ink` is the scale of neutrals from paper to text. `accent` is the one accent colour. Change those two and the whole site follows. The underline on the home page title is drawn in `app/globals.css` (`.penline`), with the accent colour written into it. |
+| Fonts | `fontFamily` in `tailwind.config.ts`: `sans` is body text, `serif` is headings, `mono` is labels. The fonts are served from `public/fonts`. To change them, edit the list at the top of `scripts/vendor-fonts.mjs` and run `npm run fonts`. |
+| Sidebar folders, home page links | `content.navSections` and `content.pinnedPages` in `team-os.config.ts` |
+| Pages you do not want | `modules` in `team-os.config.ts` |
+
+## How the discussion is stored
+
+Threads live in one block at the end of each markdown file, inside an HTML comment, so they do not show when the file is rendered anywhere else:
+
+```
+<!-- TEAM_OS_COMMENTS
+- id: c_pref02
+  anchor: { quote: "a contact preference the front desk can set", ... }
+  authorName: Priya Nair
+  body: "Should the preference be per patient or per appointment? ..."
+  thread: [ ... replies ... ]
+  resolved: true
+  resolvedByName: Dana Whitfield
+-->
+```
+
+Nothing is kept anywhere else. There is no database. Agents read this block before they build on a document; the rule is in the repo's root `CLAUDE.md`.
+
+## Working on the code
+
+It is a Next.js 14 app in TypeScript. `app/CLAUDE.md` is the map for a coding agent; `app/AGENTS.md` points Codex at it. Claude Code, Codex and Grok Build all work from those two files.
+
+```bash
+npm run dev         # local, no sign-in
+npm run typecheck
+npm run build
+```
