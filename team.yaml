@@ -1,0 +1,9 @@
+# team.yaml: the roster the app reads (optional; only needed once the app is set up).
+#
+# One entry per person. `email` is the address they sign in with. It feeds the
+# @-mention picker in comments. Fill it from team/people/ when you set up the
+# app: see plans/app-setup.md.
+#
+# - email: name@yourcompany.com
+#   name: First Last
+#   role: What they do

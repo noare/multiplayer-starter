@@ -1,10 +1,21 @@
 # Shared context starter
 
-A repo that gives a team one shared memory and a set of skills that run on it. Content and skills only: no app, no server. Plain files that people and AI agents both read and write.
+A repo that gives a team one shared memory and a set of skills that run on it. Plain files that people and AI agents both read and write.
 
 You start it once. After that it keeps itself: every session saves what it made, fixes what it finds out of step, and asks one question when it needs something only a person knows. Nobody on the team is the librarian.
 
 By Noa Reikhav. Inspired by Hannah Stulberg's Team OS.
+
+## Two layers
+
+| Layer | What it is | What it takes |
+|---|---|---|
+| **1. This repo** | The shared context and the skills. Content only: no app, no server. Everything on this page | An hour for the first sitting, in the coding agent you already use |
+| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, gets a daily digest of what changed, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. [The app's repo](https://github.com/noare/multiplayer-app) |
+
+Start with layer 1. It is complete without the app. Add the app when the people who do not live in a coding agent need a way in, or when you want two things that only exist with it: discussion kept as context, and status that writes itself.
+
+See the app running on a fictional company: [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. To put it on your repo, open this folder in your agent and say "set up the app"; the prompt is in `plans/app-setup.md`.
 
 ## The idea in three lines
 
@@ -68,8 +79,9 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 | `product/` | What is live and how we describe it; brand tokens; where the UI code lives; finished specs |
 | `comms/examples/` | Real messages that went well. The reply skill learns from these |
 | `team/` | People, systems, deliverables, the onboarding curriculum, written-down processes, the learning log |
-| `plans/` | The setup plan, the context architecture, the import log |
-| `ideas/` | A bank of things already built on a repo like this (command center, telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
+| `plans/` | The setup plan, the context architecture, the import log, and the prompt that sets up the app (`app-setup.md`) |
+| `ideas/` | A bank of things already built on a repo like this (telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
+| `team.yaml` | The roster the app reads for @-mentions. Empty until you set up the app |
 | `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |
 

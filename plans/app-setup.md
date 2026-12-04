@@ -1,0 +1,91 @@
+# Set up the app, behind your company's sign-in
+
+A prompt for your coding agent. Open this repo in Claude Code, Codex or Grok and say **"set up the app"**, or paste the block below. It takes about an hour, most of it waiting on whoever administers your Google Workspace or single sign-on.
+
+The app is the optional second layer of this starter: a site where the team reads these files, comments on them, gets a daily digest and sees where each project stands. It is a separate repo: https://github.com/noare/multiplayer-app. Look around a running one first: https://www.noareikhav.com/multiplayer-demo (passcode `multiplayerai`).
+
+**Do this after `/setup`, not before.** The app shows what is in this repo, so it is worth having once there is something to show.
+
+---
+
+```
+Set up the Team OS app for this repo, behind our company sign-in. Work through
+the steps in order. Stop and ask me whenever a step needs a decision, an account
+I have to create, or a secret. Never ask me to paste a secret into this chat:
+tell me the exact name of the setting and where to enter it myself.
+
+The app's code and its README are at https://github.com/noare/multiplayer-app.
+Read that README first and follow it where it is more specific than this prompt.
+
+1. Check we are ready. Read plans/setup-plan.md. If hosting this repo on GitHub
+   or GitLab is not done, stop and say so: the app needs it.
+
+2. Get the app. Clone it next to this repo (../team-os-app) and run it locally
+   against this repo: set CONTENT_DIR to this folder in the app's .env.local,
+   run npm install and npm run dev, and tell me the address to open. Wait for me
+   to say it looks right.
+
+3. Make it ours. In the app's team-os.config.ts set the site name, the owner,
+   our email domain, and navSections to the folders that exist in this repo.
+   Ask me for a logo file and our brand colours, or read them from
+   product/brand.md if it is filled in.
+
+4. Prepare this repo. Fill team.yaml from team/people/ (name, role and the
+   email each person signs in with; ask me for any email you do not have).
+   For each project I want a status page for, create projects/<name>/plan.md
+   from the example in the app's sample/ folder and fill it in with me.
+
+5. Choose the sign-in. Ask me one question: do we sign in with Google
+   Workspace, or with a company single sign-on (Okta, Microsoft Entra ID,
+   Auth0 or another OpenID Connect provider)? Then walk me through creating
+   the application in that system's admin console, one screen at a time:
+   - Google: Google Cloud console, APIs & Services, Credentials, an OAuth
+     client of type Web application, with the redirect address
+     <site address>/api/auth/callback/google.
+   - Single sign-on: a web application using OpenID Connect, with the
+     redirect address <site address>/api/auth/callback/sso.
+   If I am not an administrator there, write the request I should send to the
+   person who is, with the exact values they need, and record it in
+   team/systems.md.
+
+6. Deploy. Ask where we host web apps. If we have no preference, use Vercel.
+   Put the app's code in a repository of ours, import it at the host, and
+   give me the list of settings to enter there myself, each with what it is
+   and where its value comes from: the content repo and its access token, the
+   site address and session secret, the allowed email domain, the sign-in
+   client's id and secret, and the schedule secret.
+   The access token must be limited to this one repo, with read and write
+   on contents only.
+
+7. Prove the gate. Before anyone else gets the address, check three things
+   with me and tell me the result of each:
+   - opened in a private window, the site shows the sign-in page and nothing else;
+   - an account on our domain gets in;
+   - an account outside our domain is refused.
+   If any of the three fails, stop. Do not share the address.
+
+8. Optional connections. Ask whether we want any of these now, and skip the
+   ones I decline: Slack (a direct message when someone is mentioned), Jira
+   (status pages read ticket states), a model key (a written digest, and
+   status that reads Slack).
+
+9. Record it. Add the app to team/systems.md (address, where it is hosted,
+   who administers the sign-in, which connections are on), add a line to
+   company/decisions.md, and tell the team where it is and how to sign in.
+```
+
+---
+
+## What the agent will need from people
+
+| What | Who usually has it |
+|---|---|
+| Permission to create an OAuth client or a single sign-on application | Whoever administers Google Workspace or your identity provider |
+| A fine-grained access token for this repo | Whoever owns the repo on GitHub or GitLab |
+| An account at the host (Vercel or your own) | Engineering, or whoever pays for hosting |
+
+## What stays true after
+
+- The files in this repo are still the source. The app reads and writes them; it keeps nothing of its own.
+- Every edit and comment made on the site arrives here as a commit under that person's name, so agents working in the repo see it the next time they start.
+- Discussion threads are stored at the end of each document. Agents read them before building on a document (see the rule in `CLAUDE.md`).
