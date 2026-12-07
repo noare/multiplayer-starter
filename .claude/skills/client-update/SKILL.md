@@ -74,6 +74,8 @@ This skill never sends anything and never marks an update as sent. When it goes 
 | Last update | The latest file in `updates/`, for continuity and last period's values |
 | How we sound | `company/voice.md` |
 
+For a period with more than about ten captures, have the `reader` agent gather what was said, promised and done, with quotes and file paths, and write the update from that. Read the overview and the last update yourself.
+
 ## Reporting rules
 
 - **Their goals, their words.** Report against what the customer said they wanted, phrased as they phrased it.

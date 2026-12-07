@@ -32,8 +32,10 @@
 | 5 | Voice, style and examples | the group | todo |
 | 6 | Import documentation (`/context-import`) | owner | todo |
 | 7 | First customer and the two-person proof | two people | todo |
-| 8 | The app, optional (`plans/app-setup.md`) | owner, with whoever deploys web apps | todo |
-| 9 | Close | owner | todo |
+| 8 | Onboarding curriculum (`/curriculum`) | owner, with the most recent joiner | todo |
+| 9 | The app, optional (`plans/app-setup.md`) | owner, with whoever deploys web apps | todo |
+| 10 | Keep it cheap to run | owner | todo |
+| 11 | Close | owner | todo |
 
 ## Open questions
 | Question | Who would know | Asked |

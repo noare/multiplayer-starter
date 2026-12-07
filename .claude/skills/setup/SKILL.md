@@ -165,7 +165,20 @@ The repo ships a site in `app/`: the documents in a browser with comments, a dai
 
 Do not ask this before step 6 is done: the app is worth seeing once the repo has real content in it.
 
-### 10. Close
+### 10. Keep it cheap to run (the owner, five minutes)
+A repo like this gets more expensive to work in as it fills up: every question that makes an agent read forty captures is paid for on the most capable model. Three things keep that in check, and this step switches them on and shows the team where they stand.
+
+1. Run `node .claude/skills/tend/scripts/weight.mjs` and read the result out in two lines: what every session starts with, and how small the indexes are next to the documents they stand in for. Right after setup there is usually nothing heavy; say so.
+2. Say what is now in place, in plain words:
+   - **The index comes first.** Every folder's index says what each file holds, so an agent opens the two files it needs and not the forty it does not.
+   - **Long documents are read in parts.** In Claude Code a hook stops an agent from loading a document of more than 350 lines whole and tells it to search or read the section it needs (`read-guard.mjs`). The limit is `CONTEXT_READ_LIMIT`; set it in the `env` block of `.claude/settings.json`, or to `0` to switch the guard off.
+   - **Reading across many files goes to a cheaper model.** The `reader` agent gathers the quotes; the session the person is working in draws the conclusion.
+3. Ask one question: **"Is anyone here on Codex or Grok, or only Claude Code?"** The guard and the reader are Claude Code features. For anyone on another agent the same three rules hold as instructions in `CLAUDE.md` rather than something the tool enforces: say that plainly, and write who is on what into `team/systems.md`.
+4. If the report lists anything heavy, add a row to `team/learning-log.md` for each item with the person who owns that folder. Do not split anything now.
+
+The session-start report repeats the one-line version of this whenever something has grown heavy, so nobody has to remember to check.
+
+### 11. Close
 - Search for `{{` outside `_template` files and list what is still unfilled, with an owner for each. Files no step has filled yet (for example `company/decisions.md`) are listed as "fills as you go", not as gaps.
 - Remove the setup comment from root `CLAUDE.md`.
 - Check the repo keeps itself: the session-start report runs, a change made in this session was saved and shared without anyone asking, and `node .claude/skills/tend/scripts/health.mjs` is clean or its findings are in the learning log.

@@ -41,5 +41,7 @@ if (existsSync(status)) out.push(readFileSync(status, 'utf8').trim());
 try {
   const health = execFileSync('node', [join(here, 'health.mjs'), '--brief'], { cwd: root, encoding: 'utf8', timeout: 20000 }).trim();
   if (health) out.push(health);
+  const weight = execFileSync('node', [join(here, 'weight.mjs'), '--brief'], { cwd: root, encoding: 'utf8', timeout: 20000 }).trim();
+  if (weight) out.push(weight);
 } catch { /* the check is a convenience; never block a session on it */ }
 if (out.length) console.log(out.join('\n'));

@@ -7,15 +7,17 @@ description: Keeps this repo in step with itself without anyone managing it - fi
 
 Nobody on the team is the librarian. The repo is kept current by the work that passes through it: every session saves what it made, fixes what it finds, and asks one question when it needs something only a person knows. This skill is that upkeep, written down.
 
-## The three scripts
+## The scripts
 
 | Script | What it does | Runs |
 |---|---|---|
 | `scripts/session-start.mjs` | Gets the latest from the team, lists what changed since this person was last here, reports anything the last save could not do, prints the short health check | When a session opens. In Claude Code a hook runs it. In any other agent, run it yourself as the first step of a session |
 | `scripts/autosave.mjs` | Checks the unsaved changes for things that must not go into a shared repo, saves them, gets the latest, shares | When an agent finishes a turn (a hook in Claude Code), and by you at the end of every piece of work in any agent |
 | `scripts/health.mjs` | Read-only check: indexes against folders, links, overviews against captures, the learning log, the setup plan. `--brief` for a few lines, `--json` to act on | Session start, and here |
+| `scripts/weight.mjs` | Read-only: what every session loads before anyone asks anything, how big the documents are next to their indexes, and which documents, indexes and folders have grown heavy. `--brief` prints one line, or nothing when all is well | Session start, setup, and here |
+| `scripts/read-guard.mjs` | Stops a document of more than 350 lines from being read whole; a read of part of it always goes through. `CONTEXT_READ_LIMIT` changes the limit, `0` switches it off | Before every Read in Claude Code (a hook). Other agents follow the same rule from `CLAUDE.md` |
 
-All three are run from the repo root with `node .claude/skills/tend/scripts/<name>.mjs`.
+All of them are run from the repo root with `node .claude/skills/tend/scripts/<name>.mjs`.
 
 ## Saving: the agent's job, not the person's
 
@@ -44,11 +46,12 @@ Do not save: anything in `_inbox/`, anything a person says is a private draft (p
    - A folder with documents and no index: write the index.
 3. **Bring forward what is stale, from the evidence:**
    - A customer overview behind its captures: read the captures filed since, and update "Where things stand", open items, people, the tables. Change nothing that a capture does not support.
-4. **Do not decide what needs a person.** Two documents that disagree, a price or a feature status in dispute, a placeholder only someone on the team can fill: add a row to `team/learning-log.md` (type `question` or `gap`) with the name of who would know.
-5. **Ask one question.** If the learning log has an open question for the person in front of you, ask it now: one question, their answer filed where it belongs (the document it was about, or their file in `team/people/`), the row's status set to where it went. One per session. If they do not know, put the name of who would.
-6. **Look for what repeats.** If three or more open rows in the log describe the same friction or the same correction, say so in two lines and offer `improve`. Once.
-7. Save and share, with a message that says what was tended.
-8. Report in five lines or fewer: what was fixed, what was brought forward, what is waiting on whom.
+4. **Log what has grown heavy.** If `weight.mjs` lists a document over the read limit, an index too long to be a shortcut, or a folder with too many files, add a row to `team/learning-log.md` (type `gap`) with the folder's owner. Splitting is the team's call, not yours.
+5. **Do not decide what needs a person.** Two documents that disagree, a price or a feature status in dispute, a placeholder only someone on the team can fill: add a row to `team/learning-log.md` (type `question` or `gap`) with the name of who would know.
+6. **Ask one question.** If the learning log has an open question for the person in front of you, ask it now: one question, their answer filed where it belongs (the document it was about, or their file in `team/people/`), the row's status set to where it went. One per session. If they do not know, put the name of who would.
+7. **Look for what repeats.** If three or more open rows in the log describe the same friction or the same correction, say so in two lines and offer `improve`. Once.
+8. Save and share, with a message that says what was tended.
+9. Report in five lines or fewer: what was fixed, what was brought forward, what is waiting on whom.
 
 ## When the session-start report lists upkeep
 

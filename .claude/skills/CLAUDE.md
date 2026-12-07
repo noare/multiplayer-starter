@@ -39,6 +39,8 @@ Not here on purpose: a spec-writing skill. Specs are written in the team's spec 
 | `session-start.mjs` | Gets the latest, lists what the team changed, prints the short health check. A hook runs it in Claude Code; other agents run it as the first step |
 | `autosave.mjs` | `[-m "message"] [--check] [--no-push]`. Checks unsaved changes for secrets and personal identifiers, saves, gets the latest, shares. A hook runs it in Claude Code when a turn ends |
 | `health.mjs` | `[--brief] [--json]`. Read-only: indexes against folders, links, overviews against captures, the learning log, the setup plan |
+| `weight.mjs` | `[--brief] [--json]`. Read-only: what every session loads, documents against their indexes, and what has grown heavy |
+| `read-guard.mjs` | A hook in Claude Code: stops a document over 350 lines from being read whole. `CONTEXT_READ_LIMIT` sets the limit |
 
 ## Agents (`.claude/agents/`)
 
@@ -46,5 +48,6 @@ Not here on purpose: a spec-writing skill. Specs are written in the team's spec 
 |---|---|---|
 | `context-architect` | strong | Designs the repo structure and the migration manifest. Plans only |
 | `content-importer` | cheap | Imports one manifest batch: pull, convert to markdown, file, index |
+| `reader` | cheap | Reads many files for one narrow question and hands back quotes with their sources. The caller concludes |
 
-In an agent without these, `context-import` says how to do the same work.
+In an agent without these, `context-import` says how to do the same work, and reading across many files starts from the indexes and a search.

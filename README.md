@@ -62,6 +62,7 @@ Or say "get us started" in any of them. Skill names below are written `/name`; i
 6. **Prove it** with one real customer reply and one real product GIF.
 7. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
 8. **The app, if you want it.** One question: now, later or not at all. "Now" runs it on your files and puts it behind your company sign-in.
+9. **Keep it cheap to run.** A report of what the repo costs an agent to work in, and the two guards that keep that down as it grows.
 
 The first sitting (interviews, the merged plan and one proof) takes about an hour. Hosting, connections and the documentation import take a few more hours spread over the following days, some of it needing whoever administers each system. The plan lives in `plans/setup-plan.md` and `/setup` picks up where it stopped.
 
@@ -75,6 +76,7 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 | What only a person knows gets written down | The agent asks the person who knows, one question at a time, the next time they are working here |
 | Corrections become rules | The agent asks "is that a rule, or just this case?" and writes rules into the skill or the voice file |
 | Repeated manual work becomes a skill, a template or a page | `/improve` finds it from the evidence, interviews the person who does the work, and builds the smallest fix with them |
+| It stays cheap to work in as it grows | Indexes mean an agent opens the two files it needs. In Claude Code a guard stops long documents being read whole, and reading across many files goes to a cheaper model. `weight.mjs` reports what has grown heavy |
 | New people learn the company and the skills | `/onboard`, from a curriculum the team was interviewed for |
 
 `team/learning-log.md` is where all of this leaves a trace.
@@ -104,7 +106,7 @@ One set of files serves all three.
 
 | | Instructions | Skills | Automatic save and session start |
 |---|---|---|---|
-| Claude Code | `CLAUDE.md` | `.claude/skills/` | Hooks in `.claude/settings.json` |
+| Claude Code | `CLAUDE.md` | `.claude/skills/` | Hooks in `.claude/settings.json`, which also enforce the long-document guard |
 | Grok Build | `CLAUDE.md` | `.claude/skills/` | The agent runs the two scripts, as `CLAUDE.md` tells it to |
 | Codex | `AGENTS.md`, which points at `CLAUDE.md` | `.agents/skills/`, a link to `.claude/skills/` | The agent runs the two scripts, as `CLAUDE.md` tells it to |
 

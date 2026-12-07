@@ -16,6 +16,8 @@ Every folder has a `CLAUDE.md` index. **Read the index before opening files.** D
 
 **Maintenance rule:** when you create, rename or delete a file, update that folder's `CLAUDE.md` in the same action.
 
+**Read only what the work needs.** Search a long document and read the part that matters, not the whole file. When a question spans more than about ten files, hand the reading to the `reader` agent (`.claude/agents/reader.md`), which gathers quotes on a cheaper model, and reason over what it brings back. If your agent cannot hand work off, go through the indexes and searches first and open only the files they point to.
+
 ```
 ├── CLAUDE.md          # This file: who we are, the map, the rules
 ├── company/           # What we do, how we sound, what we decided
@@ -29,7 +31,7 @@ Every folder has a `CLAUDE.md` index. **Read the index before opening files.** D
 ├── team.yaml          # Roster for the app's @-mentions. Only used once the app is set up
 ├── projects/, daily/  # Only with the app: one plan per project it shows status for, and the digests it writes
 ├── app/               # The optional site's code. Not shared context: do not read it unless the work is on the app itself
-└── .claude/           # skills/ (repeatable jobs) and agents/ (architect, importer). Other agents reach the same skills through .agents/skills
+└── .claude/           # skills/ (repeatable jobs) and agents/ (architect, importer, reader). Other agents reach the same skills through .agents/skills
 ```
 
 ## How this repo keeps itself
