@@ -1,6 +1,9 @@
 node_modules
-# Digests you write while trying the sample. The ones that ship with it are already tracked.
+# Digests you write while trying the sample. These three ship with it.
 sample/daily/*
+!sample/daily/2026-11-24.md
+!sample/daily/2026-12-01.md
+!sample/daily/2026-12-02.md
 .next/
 .vercel/
 out/

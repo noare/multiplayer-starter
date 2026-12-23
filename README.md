@@ -86,6 +86,16 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 
 `team/learning-log.md` is where all of this leaves a trace.
 
+## Already set up? Get the latest version
+
+Your copy does not change when this starter does. To bring in what is new, open your copy in your agent and say:
+
+> Clone https://github.com/noare/multiplayer-starter to a temporary folder outside this repo, read `.claude/skills/update-starter/SKILL.md` in that clone, and follow it on this repo.
+
+After the first time, `/update-starter` is enough. It leaves your documents alone, keeps the changes you made to skills and to the app, and tries everything on a private branch. Nothing reaches your team until you have looked and said yes. One person does it for everyone.
+
+If you only looked around and never filled anything in, start again from a fresh copy. It is quicker.
+
 ## What is in the box
 
 | Path | What it holds |
@@ -100,7 +110,7 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 | `ideas/` | A bank of things already built on a repo like this (telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
 | `app/` | The optional site: documents with comments and tasks, an inbox, a daily digest, project status pages, and Slack or email notifications you switch on without code. Code only; it reads the folders above. Delete the folder if you will never use it |
 | `team.yaml` | The roster the app reads for @-mentions, tasks and notifications. Empty until you set up the app |
-| `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve` |
+| `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve`, `update-starter` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |
 
 **Specs are not written here.** Use a tool built for that, such as ChatPRD. This repo is what makes that tool's output good: it holds the customer evidence and the decisions a spec should draw on, and it keeps the finished spec where the next person and the next agent will find it.

@@ -115,7 +115,7 @@ if (!noPush && upstream) {
   } else if (tryGit(['push', '-q'], { timeout: 30000 }) === null) {
     notes.push('Saved here, not shared yet: could not reach the shared repo. It will try again next time.');
   }
-} else if (!upstream && changed.length) {
+} else if (!upstream && changed.length && tryGit(['branch', '--show-current']) !== 'update-starter') { // that branch is private on purpose
   notes.push('Saved here. This repo is not hosted yet, so nothing is shared (see step 1 of the setup plan).');
 }
 finish(notes);

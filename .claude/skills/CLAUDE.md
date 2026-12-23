@@ -29,6 +29,7 @@ How to run one: in Claude Code and Grok, type `/<name>`. In Codex, type `$<name>
 |---|---|---|---|
 | `tend` | On its own at session start and end; by hand for "tidy the repo" or "why was my work not saved" | The health check, the learning log, git | Fixed indexes and links, overviews brought forward, one answered question, a saved and shared repo |
 | `improve` | Something keeps happening; or the learning log shows the same friction three times | The learning log, people files, git history, deliverables, the ideas bank | `team/processes/<name>.md`, then the smallest fix: a rule, template, skill, check, page or connection |
+| `update-starter` | The public starter has something new you want | The starter, compared with this repo file by file | The app, skills and scripts, on a private branch until a person says share. Never the team's documents |
 
 Not here on purpose: a spec-writing skill. Specs are written in the team's spec tool; see `product/CLAUDE.md`.
 
