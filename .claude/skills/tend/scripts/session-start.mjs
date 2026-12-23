@@ -18,7 +18,10 @@ const out = [];
 const savingOff = existsSync(join(root, '.autosave-off'));
 if (!savingOff && git(['rev-parse', '--is-inside-work-tree']) === 'true') {
   const before = git(['rev-parse', 'HEAD']);
-  const upstream = git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
+  // A fresh clone still points at the public starter, which is not the team: nothing to get or share there yet.
+  const fromRemote = git(['config', `branch.${git(['branch', '--show-current'])}.remote`]);
+  const atStarter = /[/:]noare\/multiplayer-starter(\.git)?\/?$/.test(git(['config', `remote.${fromRemote}.url`]) || '');
+  const upstream = atStarter ? null : git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
   if (upstream) {
     if (git(['pull', '--rebase', '--autostash', '-q'], 30000) === null) {
       git(['rebase', '--abort']);

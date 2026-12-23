@@ -106,7 +106,10 @@ if (changed.length) {
 }
 
 // --- Share ----------------------------------------------------------------
-const upstream = tryGit(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
+// A fresh clone still points at the public starter. Never share a team's work there; the team's own repo comes in step 1.
+const fromRemote = tryGit(['config', `branch.${tryGit(['branch', '--show-current'])}.remote`]);
+const atStarter = /[/:]noare\/multiplayer-starter(\.git)?\/?$/.test(tryGit(['config', `remote.${fromRemote}.url`]) || '');
+const upstream = atStarter ? null : tryGit(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
 if (!noPush && upstream) {
   const pulled = tryGit(['pull', '--rebase', '--autostash', '-q'], { timeout: 30000 });
   if (pulled === null) {
