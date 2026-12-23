@@ -21,9 +21,15 @@ Pick one. None of them needs an account, a key or a decision.
 
 | You have | Do this | You get |
 |---|---|---|
-| **One minute** | Open [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai` | The app, full of a fictional company's work. Click anything |
+| **One minute** | Open [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo) and enter the passcode below | The app, full of a fictional company's work. Click anything |
 | **Five minutes** | `git clone https://github.com/noare/multiplayer-starter && cd multiplayer-starter/app && npm install && npm run dev`, then open http://localhost:3000. Needs Node 20+ | The same app on your machine with a small sample company. A task is already waiting in your inbox. [Things to try](app/README.md#things-to-try) |
 | **Ten minutes** | Put this folder next to your app's frontend repo (same parent folder), open it in your agent and type `/product-gif quick` | A looping GIF and an MP4 of a flow in your own product, in your real colors and components. Needs Node 22+, Google Chrome and ffmpeg; it tells you the one command to run if something is missing |
+
+The demo passcode:
+
+```text
+multiplayerai
+```
 
 Then get your own copy and run `/setup`.
 

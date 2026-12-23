@@ -18,7 +18,11 @@ By Noa Reikhav. MIT licensed. Take it, bend it, make it yours.
 
 Two of these are blueprints from [noareikhav.com/blueprints](https://www.noareikhav.com/blueprints) that need an app to exist: *Discussion as context* and *Status that writes itself*.
 
-**See it running:** [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. That is a larger fictional company on the same code.
+**See it running:** [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), a larger fictional company on the same code. The passcode:
+
+```text
+multiplayerai
+```
 
 ## Run it in five minutes
 
