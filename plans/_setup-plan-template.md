@@ -1,6 +1,6 @@
 # Setup plan
 
-*Written by `/setup` on {{date}} from the interview. Owner: {{name}}. Statuses: `todo`, `done`, `blocked: why and who`; the optional app step can also be `later` or `skipped`.*
+*Written by `/setup` on {{date}} from the interview. Owner: {{name}}. Statuses: `todo`, `done`, `blocked: why and who`; the app step can also be `later` or `skipped`.*
 
 *Merged from: {{names}}. Waiting on: {{names, or nobody}}.*
 
@@ -33,7 +33,7 @@
 | 6 | Import documentation (`/context-import`) | owner | todo |
 | 7 | First customer and the two-person proof | two people | todo |
 | 8 | Onboarding curriculum (`/curriculum`) | owner, with the most recent joiner | todo |
-| 9 | The app, optional (`plans/app-setup.md`) | owner, with whoever deploys web apps | todo |
+| 9 | The app, recommended (`plans/app-setup.md`) | owner, with whoever deploys web apps | todo |
 | 10 | Keep it cheap to run | owner | todo |
 | 11 | Close | owner | todo |
 

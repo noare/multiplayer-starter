@@ -30,7 +30,7 @@ Every folder has a `CLAUDE.md` index. **Read the index before opening files.** D
 ├── _inbox/            # Drop zone for files to import. Not committed
 ├── team.yaml          # Roster for the app's @-mentions. Only used once the app is set up
 ├── projects/, daily/  # Only with the app: one plan per project it shows status for, and the digests it writes
-├── app/               # The optional site's code. Not shared context: do not read it unless the work is on the app itself
+├── app/               # The app's code. Not shared context: do not read it unless the work is on the app itself
 └── .claude/           # skills/ (repeatable jobs) and agents/ (architect, importer, reader). Other agents reach the same skills through .agents/skills
 ```
 
@@ -59,7 +59,7 @@ When the same friction shows up three times, say so once and offer `/improve`.
 - If you correct the same thing twice, put the correction in the skill or in `company/voice.md`.
 - Default question for any action item: who owns this?
 - **Read the discussion before you build on a document.** If the team uses the app, comment threads are stored at the end of the document, in a block that starts `<!-- TEAM_OS_COMMENTS`. Open and resolved threads both count: they hold what was argued and why it was settled. A message with an `assignee` makes the thread that person's task until it is resolved; the last one wins. Do not edit that block by hand, and when you edit the document keep the words each thread quotes.
-- **The app.** An optional site on top of this repo: documents with comments, a daily digest, project status pages. Its code is in `app/` and has its own `CLAUDE.md`. If someone asks for it, or asks to put the repo behind a sign-in, follow `plans/app-setup.md`.
+- **The app.** The site where the team works on this repo together, recommended once the repo has content: documents with comments, a daily digest, project status pages. Its code is in `app/` and has its own `CLAUDE.md`. If someone asks for it, or asks to put the repo behind a sign-in, follow `plans/app-setup.md`.
 - **Ideas bank.** `ideas/CLAUDE.md` lists things already built on a repo like this, each with the signal that says it is time. When a signal clearly shows up in the work, say so once in two lines and carry on. Build nothing from the bank unasked.
 - Nothing is sent, posted or changed in another system without a person approving that action. Saving to this repo is the one exception.
 - **Never commit** passwords, API keys, or customers' personal data (IDs, bank details, screening results, documents). Refer to the system of record instead.

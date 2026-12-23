@@ -1,8 +1,8 @@
 # Team OS app
 
-A site for a team's shared context. It is the optional second layer of this starter: the repo gives your team plain files that people and agents both work from, and this app gives everyone a place to read them, discuss them and see where things stand, without touching git.
+A site for a team's shared context. It is the second layer of this starter, and the recommended way for a team to work on it together: the repo gives your team plain files that people and agents both work from, and this app gives everyone a place to read them, discuss them and see where things stand, without touching git.
 
-It lives in this `app/` folder and reads the rest of the repo. If you never run it, nothing else in the starter changes.
+It lives in this `app/` folder and reads the rest of the repo. The rest of the starter also works without it.
 
 By Noa Reikhav. MIT licensed. Take it, bend it, make it yours.
 

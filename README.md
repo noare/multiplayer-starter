@@ -11,9 +11,9 @@ By Noa Reikhav. Inspired by Hannah Stulberg's Team OS. MIT licensed, all of it: 
 | Layer | What it is | What it takes |
 |---|---|---|
 | **1. The shared context** | Plain files and the skills that run on them. No server, nothing to deploy. Everything on this page | An hour for the first sitting, in the coding agent you already use |
-| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, hands each other tasks, hears about it in Slack or by email, gets a daily digest of what mattered, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. The code is in [`app/`](app/README.md) |
+| **2. The app** (recommended) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, hands each other tasks, hears about it in Slack or by email, gets a daily digest of what mattered, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. The code is in [`app/`](app/README.md) |
 
-Both layers are in this one repo. Start with layer 1. It is complete without the app, and `/setup` asks once whether you want the app now, later or not at all. Add the app when the people who do not live in a coding agent need a way in, or when you want two things that only exist with it: discussion kept as context, and status that writes itself.
+Both layers are in this one repo. Start with layer 1, then add the app. It is what makes collaborating on the context possible: people read, comment, hand each other tasks and see status in a browser, whether or not they use a coding agent. Two things only exist with it: discussion kept as context, and status that writes itself. Layer 1 works without it, so the app can wait until you have someone who can deploy it.
 
 ## Try it before you set anything up
 
@@ -65,7 +65,7 @@ Or say "get us started" in any of them. **What to bring:** the people who will u
 6. **Bring in your existing documentation** (`/context-import`): a planning agent designs the structure, a cheaper agent does the importing, and you get a one-page guide to working with the result.
 7. **Prove it** on a real customer message, twice. The second person's draft already knows what the first one corrected.
 8. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
-9. **The app, if you want it.** One question: now, later or not at all. "Now" runs it on your files, puts it behind your company sign-in, and turns on Slack or email notifications if you want them.
+9. **The app** (recommended). Where the team works on all this together. One question: now or later. "Now" runs it on your files, puts it behind your company sign-in, and turns on Slack or email notifications if you want them.
 10. **Keep it cheap to run.** A report of what the repo costs an agent to work in, and the two guards that keep that down as it grows.
 11. **Close.** What works, what is left, and who has it.
 
@@ -108,7 +108,7 @@ If you only looked around and never filled anything in, start again from a fresh
 | `team/` | People, systems, deliverables, the onboarding curriculum, written-down processes, the learning log |
 | `plans/` | The setup plan, the context architecture, the import log, and the prompt that sets up the app (`app-setup.md`) |
 | `ideas/` | A bank of things already built on a repo like this (telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
-| `app/` | The optional site: documents with comments and tasks, an inbox, a daily digest, project status pages, and Slack or email notifications you switch on without code. Code only; it reads the folders above. Delete the folder if you will never use it |
+| `app/` | The app, where the team works together: documents with comments and tasks, an inbox, a daily digest, project status pages, and Slack or email notifications you switch on without code. Code only; it reads the folders above. Delete the folder if you will never use it |
 | `team.yaml` | The roster the app reads for @-mentions, tasks and notifications. Empty until you set up the app |
 | `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve`, `update-starter` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |

@@ -2,7 +2,7 @@
 
 A prompt for your coding agent. Open this repo in Claude Code, Codex or Grok and say **"set up the app"**, or paste the block below. You see it running on your own files in the first five minutes. The rest takes about an hour, plus any wait for whoever administers your Google Workspace or single sign-on.
 
-The app is the optional second layer of this starter: a site where the team reads these files, comments on them, hands each other tasks, hears about it in Slack or by email, gets a daily digest and sees where each project stands. Its code is in `app/` in this repo. Look around a running one first: https://www.noareikhav.com/multiplayer-demo (passcode `multiplayerai`).
+The app is the second layer of this starter, recommended for any team of more than one: a site where the team reads these files, comments on them, hands each other tasks, hears about it in Slack or by email, gets a daily digest and sees where each project stands. Its code is in `app/` in this repo. Look around a running one first: https://www.noareikhav.com/multiplayer-demo (passcode `multiplayerai`).
 
 **Do this after the first steps of `/setup`, not before.** The app shows what is in this repo, so it is worth having once there is something to show. `/setup` offers it once your documents are in; you can also run it any time later.
 
