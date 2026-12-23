@@ -16,9 +16,12 @@ import { Details, DetailsSummary } from '@/lib/tiptap-details';
 import { CodeBlockMermaid } from '@/lib/tiptap-mermaid';
 import {
   CommentDecorations,
+  collectPlainText,
   commentDecorationsPluginKey,
+  plainOffsetAt,
   setCommentDecorationsState,
 } from '@/lib/tiptap-comment-decorations';
+import { diffRegions, mapRange } from '@/lib/anchor-map';
 import type { Comment } from '@/lib/comments';
 
 // Slugify heading text to a URL-safe anchor id. GitHub-style:
@@ -85,6 +88,10 @@ export type DocEditorHandle = {
   jumpTo: (quote: string) => boolean;
   /** Editor instance — exposed for selection-driven UI in the parent. */
   getEditor: () => Editor | null;
+  /** Swap in newer text from the server, in place. The cursor stays on the
+   *  text it was in, `onChange` does not fire, and undo cannot take the other
+   *  person's change back out. Returns the editor's serialization of it. */
+  replaceContent: (markdown: string) => string | null;
 };
 
 export type SelectionInfo = {
@@ -285,6 +292,34 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor(
         return scrollEditorToQuote(editor, quote);
       },
       getEditor: () => editor,
+      replaceContent: (markdown: string) => {
+        if (!editor || editor.isDestroyed) return null;
+        const before = collectPlainText(editor.state.doc);
+        const { from, to } = editor.state.selection;
+        editor
+          .chain()
+          .setMeta('addToHistory', false)
+          .setContent(markdown, { emitUpdate: false })
+          .run();
+        const after = collectPlainText(editor.state.doc);
+        const regions = diffRegions(before.plain, after.plain);
+        const carry = (pos: number) => {
+          const at = plainOffsetAt(before.map, pos);
+          const next = mapRange(regions, at, at)?.start ?? at;
+          if (next < after.map.length) return after.map[next];
+          return editor.state.doc.content.size;
+        };
+        editor
+          .chain()
+          .setMeta('addToHistory', false)
+          .setTextSelection({ from: carry(from), to: carry(to) })
+          .run();
+        dedupeHeadingAnchors(editor.view.dom as HTMLElement);
+        return (
+          (editor.storage as { markdown?: { getMarkdown: () => string } }).markdown?.getMarkdown() ??
+          editor.getText()
+        );
+      },
     }),
     [editor, initialMarkdown],
   );

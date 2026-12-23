@@ -6,7 +6,7 @@ import { LOCAL_MODE } from '@/lib/local-mode';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req: Request, { params }: { params: { path: string[] } }) {
+export async function GET(req: Request, { params }: { params: { path: string[] } }) {
   const session = await getSession();
   if (!session?.user?.email) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -19,6 +19,12 @@ export async function GET(_req: Request, { params }: { params: { path: string[] 
     const file = await readFile(path);
     if (!file) {
       return NextResponse.json({ error: 'not found' }, { status: 404 });
+    }
+    // Change check. An open page asks "anything since <token>?" every few
+    // seconds; when nothing has, the answer is this one line and no content.
+    const since = new URL(req.url).searchParams.get('since');
+    if (since && since === file.lastCommitId) {
+      return NextResponse.json({ changed: false, lastCommitId: file.lastCommitId });
     }
     const { body, comments } = extractCommentBlock(file.content);
     // Visual companion page: a committed `.html` next to the doc with the same

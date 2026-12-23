@@ -93,7 +93,7 @@ Everything in this table can be left out. The app says less, and nothing breaks.
 
 | Connection | With it | Without it |
 |---|---|---|
-| **Slack** (`SLACK_BOT_TOKEN`) | An @-mention sends a direct message. Status pages read the channels a plan lists. | Mentions show in the inbox only. |
+| **Slack** (`SLACK_BOT_TOKEN`) | An @-mention or an assignment sends a direct message. Status pages read the channels a plan lists. | Both show in the inbox only. |
 | **Jira** (`JIRA_SITE`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) | Status pages take each item's state from its ticket. | Item states are the ones people set from the menu on the project page. |
 | **A model key** (`ANTHROPIC_API_KEY`) | The digest is written as a short narrative, most important change first. Status pages also read what was said in Slack about each item. | The digest is a plain list of what changed and which threads opened or closed. |
 
@@ -128,6 +128,29 @@ Threads live in one block at the end of each markdown file, inside an HTML comme
 ```
 
 Nothing is kept anywhere else. There is no database. Agents read this block before they build on a document; the rule is in the repo's root `CLAUDE.md`.
+
+### Mentions and assignments
+
+- **Mention** someone with `@` and the thread appears in their inbox. It moves to "Handled" when they reply or react, and comes back if someone adds to it.
+- **Assign** a thread to make it one person's task. Mention them, tick "Assign to", and post. In a thread that is already open you can also pick anyone who has written in it, or yourself. It stays at the top of their inbox, even after they reply, until someone marks it done or reassigns it.
+- Whoever was assigned last has it. Deleting the message that assigned it hands it back to the person before.
+- With Slack connected, both send a direct message. You are never notified about your own actions.
+
+In the file, an assignment is `assignee` and `assigneeName` on the message that made it.
+
+### When the text under a comment changes
+
+A thread follows its text. Words typed inside the commented phrase join it, and a rewrite of the phrase keeps the thread on the new words. If the text is deleted, the thread stays, with its original quote, in the "Orphaned" group. It comes back to its place only if that text returns.
+
+This works for edits made in the app. An edit made directly to the file (by an agent or in a code editor) is not followed, so keep the quoted words when you edit that way.
+
+### When two people edit the same document
+
+- An open page checks for changes every 15 seconds. New comments appear by themselves. New text appears if you have nothing unsaved.
+- If someone saved while you were typing, your save is merged with theirs.
+- If you both changed the same lines, or lines next to each other, nothing is overwritten. The page says there is a conflict and keeps your draft.
+
+This is not live typing: you do not see other people's cursors or letters as they type.
 
 ## Working on the code
 

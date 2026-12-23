@@ -2,19 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AtSign, ArrowRight, ChevronDown, ChevronRight, MessageSquare, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Inbox, MessageSquare, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 import { formatDistanceToNow } from 'date-fns';
-import type { InboxItem } from '@/app/api/inbox/route';
+import { needsAttention, statusOf, type InboxItem } from '@/lib/inbox';
 import { renderWithMentions } from './comment-sidebar';
-
-type Status = 'unread' | 'resurfaced' | 'handled';
-
-function statusOf(item: InboxItem): Status {
-  if (!item.myLatestEngagementAt) return 'unread';
-  if (item.myLatestEngagementAt < item.latestActivityAt) return 'resurfaced';
-  return 'handled';
-}
 
 export function InboxView() {
   const [items, setItems] = useState<InboxItem[] | null>(null);
@@ -35,56 +27,63 @@ export function InboxView() {
     };
   }, []);
 
-  const { needsAttention, handled } = useMemo(() => {
-    if (!items) return { needsAttention: [], handled: [] };
-    const needsAttention: InboxItem[] = [];
-    const handled: InboxItem[] = [];
-    for (const it of items) {
-      if (statusOf(it) === 'handled') handled.push(it);
-      else needsAttention.push(it);
-    }
-    return { needsAttention, handled };
+  const { assigned, waiting, handled } = useMemo(() => {
+    const all = items ?? [];
+    return {
+      assigned: all.filter((it) => it.assignment),
+      waiting: all.filter((it) => !it.assignment && needsAttention(it)),
+      handled: all.filter((it) => !needsAttention(it)),
+    };
   }, [items]);
+  const nothingOpen = assigned.length === 0 && waiting.length === 0;
 
   return (
     <div className="max-w-3xl py-6">
       <header className="flex items-center gap-2 mb-2">
-        <AtSign className="h-5 w-5 text-accent-ink" />
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">Mentions</h1>
+        <Inbox className="h-5 w-5 text-accent-ink" />
+        <h1 className="font-serif text-3xl font-semibold tracking-tight">Inbox</h1>
       </header>
       <p className="text-sm text-ink-600 mb-8">
-        Threads where you've been tagged. Once you reply, the thread moves to{' '}
-        <em>Handled</em> — it'll pop back up here if anyone adds new activity.
+        Threads assigned to you stay here until they are marked done. Threads that
+        mention you move to <em>Handled</em> once you reply or react, and come back
+        if anyone adds to them.
       </p>
 
-      {error && <p className="text-sm text-ink-500">Couldn't load mentions: {error}</p>}
+      {error && <p className="text-sm text-ink-500">Couldn't load your inbox: {error}</p>}
       {!items && !error && <InboxSkeleton />}
 
       {items && (
         <>
-          {needsAttention.length === 0 && handled.length === 0 && (
+          {nothingOpen && handled.length === 0 && (
             <div className="rounded-xl border border-dashed border-ink-200 p-8 text-center text-ink-500 text-sm">
               <MessageSquare className="h-5 w-5 mx-auto mb-2 opacity-50" />
-              No mentions. You'll see them here when someone tags you.
+              Nothing here. You'll see threads that are assigned to you or mention you.
             </div>
           )}
 
-          {needsAttention.length > 0 && (
+          {assigned.length > 0 && (
             <section className="mb-10">
-              <SectionHeader
-                label="Needs attention"
-                count={needsAttention.length}
-                accent
-              />
+              <SectionHeader label="Assigned to you" count={assigned.length} accent />
               <ul className="space-y-3">
-                {needsAttention.map((it) => (
+                {assigned.map((it) => (
                   <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} />
                 ))}
               </ul>
             </section>
           )}
 
-          {needsAttention.length === 0 && handled.length > 0 && (
+          {waiting.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader label="Mentions you" count={waiting.length} accent />
+              <ul className="space-y-3">
+                {waiting.map((it) => (
+                  <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {nothingOpen && handled.length > 0 && (
             <div className="rounded-xl border border-dashed border-ink-200 p-6 text-center text-ink-500 text-sm mb-10">
               <Sparkles className="h-5 w-5 mx-auto mb-2 opacity-60 text-accent-ink" />
               You're all caught up. {handled.length} handled thread
@@ -149,8 +148,8 @@ function SectionHeader({
 
 function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) {
   const status = statusOf(item);
-  // Show the most-recent mention (newest is most actionable).
-  const mention = item.mentions[0];
+  // Show the message that made it my turn: the assignment, else the newest mention.
+  const mention = item.assignment ?? item.mentions[0];
 
   return (
     <li
@@ -209,7 +208,7 @@ function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) 
             >
               Open thread <ArrowRight className="h-3 w-3" />
             </Link>
-            {status === 'handled' && item.myLatestEngagementAt && (
+            {status === 'handled' && !item.assignment && item.myLatestEngagementAt && (
               <span className="text-[10px] text-ink-400 italic">
                 You replied {timeAgo(item.myLatestEngagementAt)}
               </span>

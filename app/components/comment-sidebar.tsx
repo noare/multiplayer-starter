@@ -11,10 +11,12 @@ import {
   RotateCcw,
   SmilePlus,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatDistanceToNow } from 'date-fns';
+import { assignmentText, currentAssignment, extractMentions, participants } from '@/lib/assignment';
 import type { Comment, CommentAnchor, CommentReply, Reaction } from '@/lib/comments';
 import { MentionInput } from './mention-input';
 
@@ -28,7 +30,7 @@ type Props = {
   resolvedComments?: Comment[];
   activeId: string | null;
   onSelect: (id: string | null) => void;
-  onReply: (commentId: string, body: string) => Promise<void>;
+  onReply: (commentId: string, body: string, assignee?: string) => Promise<void>;
   onResolve: (commentId: string) => Promise<void>;
   onReopen?: (commentId: string) => Promise<void>;
   onEditComment: (commentId: string, body: string) => Promise<void>;
@@ -42,7 +44,7 @@ type Props = {
   /** Vertical pixel offset where the user's current selection sits in the
    *  article. Used to place the draft card next to that text. */
   draftTop?: number | null;
-  onSubmitDraft: (body: string) => Promise<void>;
+  onSubmitDraft: (body: string, assignee?: string) => Promise<void>;
   onDismissDraft: () => void;
   /** When true, the doc is in edit mode — show "jump to anchor" affordances */
   editing?: boolean;
@@ -236,7 +238,7 @@ export function CommentSidebar({
                 comment={comment}
                 active={activeId === comment.id}
                 onSelect={() => onSelect(comment.id)}
-                onReply={(body) => onReply(comment.id, body)}
+                onReply={(body, assignee) => onReply(comment.id, body, assignee)}
                 onResolve={() => onResolve(comment.id)}
                 onEditComment={(body) => onEditComment(comment.id, body)}
                 onEditReply={(replyId, body) => onEditReply(comment.id, replyId, body)}
@@ -271,7 +273,7 @@ export function CommentSidebar({
               style={{ top: layout.lastBottom + 24 }}
             >
               <div className="text-[10px] uppercase tracking-wider text-ink-400 font-semibold pt-2 border-t border-dashed border-ink-200">
-                Orphaned (anchor not found in current text)
+                Orphaned (the commented text was removed or rewritten)
               </div>
               {layout.orphaned.map((c) => (
                 <div key={c.id} id={`comment-${c.id}`} className="scroll-mt-24">
@@ -279,7 +281,7 @@ export function CommentSidebar({
                     comment={c}
                     active={activeId === c.id}
                     onSelect={() => onSelect(c.id)}
-                    onReply={(body) => onReply(c.id, body)}
+                    onReply={(body, assignee) => onReply(c.id, body, assignee)}
                     onResolve={() => onResolve(c.id)}
                     onEditComment={(body) => onEditComment(c.id, body)}
                     onEditReply={(replyId, body) => onEditReply(c.id, replyId, body)}
@@ -303,7 +305,7 @@ export function CommentSidebar({
                 comment={c}
                 active={activeId === c.id}
                 onSelect={() => onSelect(c.id)}
-                onReply={(body) => onReply(c.id, body)}
+                onReply={(body, assignee) => onReply(c.id, body, assignee)}
                 onResolve={() => onResolve(c.id)}
                 onEditComment={(body) => onEditComment(c.id, body)}
                 onEditReply={(replyId, body) => onEditReply(c.id, replyId, body)}
@@ -386,6 +388,8 @@ function ResolvedThread({
         edited={comment.edited}
         body={comment.body}
         mentions={comment.mentions}
+        assignee={comment.assignee}
+        assigneeName={comment.assigneeName}
       />
 
       {comment.thread && comment.thread.length > 0 && (
@@ -398,6 +402,8 @@ function ResolvedThread({
               edited={r.edited}
               body={r.body}
               mentions={r.mentions}
+              assignee={r.assignee}
+              assigneeName={r.assigneeName}
             />
           ))}
         </div>
@@ -407,7 +413,8 @@ function ResolvedThread({
         <span className="text-[11px] text-ink-500 flex items-center gap-1 min-w-0">
           <Check className="h-3 w-3 shrink-0" />
           <span className="truncate" title={comment.resolvedAt}>
-            Resolved{resolver ? ` by ${resolver}` : ''}
+            {currentAssignment(comment) ? 'Marked done' : 'Resolved'}
+            {resolver ? ` by ${resolver}` : ''}
             {comment.resolvedAt ? ` ${timeAgo(comment.resolvedAt)}` : ''}
           </span>
         </span>
@@ -442,18 +449,23 @@ function DraftCard({
   onDismiss,
 }: {
   anchor: CommentAnchor;
-  onSubmit: (body: string) => Promise<void>;
+  onSubmit: (body: string, assignee?: string) => Promise<void>;
   onDismiss: () => void;
 }) {
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const names = useTeamNames();
+  // A new thread can go to anyone the comment mentions.
+  const candidates = useMemo(() => assignable({ text, names }), [text, names]);
+  const assignee = candidates.find((c) => c.email === picked)?.email;
   const canSubmit = text.trim().length > 0 && !submitting;
 
   async function handleSubmit() {
     if (!canSubmit) return;
     setSubmitting(true);
     try {
-      await onSubmit(text);
+      await onSubmit(text, assignee);
       setText('');
     } catch (e) {
       console.error(e);
@@ -488,6 +500,7 @@ function DraftCard({
         placeholder="Add a comment… @ to mention"
         minHeight={64}
       />
+      <AssignControl candidates={candidates} value={assignee} onChange={setPicked} verb="Assign" />
       <div className="flex items-center justify-between mt-2">
         <span className="text-[10px] text-ink-400">⌘↩ to post</span>
         <button
@@ -495,7 +508,7 @@ function DraftCard({
           disabled={!canSubmit}
           className="text-xs font-medium rounded-md px-3 py-1.5 bg-ink-900 text-white disabled:opacity-40 hover:bg-ink-800"
         >
-          {submitting ? 'Posting…' : 'Comment'}
+          {submitting ? 'Posting…' : assignee ? 'Assign' : 'Comment'}
         </button>
       </div>
     </div>
@@ -520,7 +533,7 @@ function Thread({
   comment: Comment;
   active: boolean;
   onSelect: () => void;
-  onReply: (body: string) => Promise<void>;
+  onReply: (body: string, assignee?: string) => Promise<void>;
   onResolve: () => Promise<void>;
   onEditComment: (body: string) => Promise<void>;
   onEditReply: (replyId: string, body: string) => Promise<void>;
@@ -533,21 +546,33 @@ function Thread({
 }) {
   const [replyText, setReplyText] = useState('');
   const [replying, setReplying] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const names = useTeamNames();
   /** id of the message (comment or reply) currently being edited inline. */
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const isOwnerOfTop = isOwner(currentUserEmail, comment.author);
   const hasReplies = (comment.thread?.length ?? 0) > 0;
+  const assignment = currentAssignment(comment);
+  const candidates = useMemo(
+    () => assignable({ text: replyText, names, comment, me: currentUserEmail }),
+    [replyText, names, comment, currentUserEmail],
+  );
+  const assignee = candidates.find((c) => c.email === picked)?.email;
+  // Offered while someone is writing, and always on a thread that is already a task.
+  const showAssign = Boolean(assignment) || replyText.trim().length > 0;
+  const canReply = (replyText.trim().length > 0 || Boolean(assignee)) && !replying;
 
   async function submitReply() {
-    if (!replyText.trim() || replying) return;
+    if (!canReply) return;
     setReplying(true);
     try {
-      await onReply(replyText);
+      await onReply(replyText, assignee);
       setReplyText('');
+      setPicked(null);
     } catch (e) {
       console.error(e);
-      alert('Failed to reply.');
+      alert(`Failed to reply.\n\n${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setReplying(false);
     }
@@ -555,7 +580,8 @@ function Thread({
 
   async function handleResolve(e: React.MouseEvent) {
     e.stopPropagation();
-    if (!confirm('Resolve this thread? It moves to the Resolved tab and stays with the doc.')) return;
+    const question = assignment ? 'Mark this as done?' : 'Resolve this thread?';
+    if (!confirm(`${question} It moves to the Resolved tab and stays with the doc.`)) return;
     try {
       await onResolve();
     } catch (err) {
@@ -624,7 +650,7 @@ function Thread({
         )}
         <button
           onClick={handleResolve}
-          title="Resolve thread"
+          title={assignment ? 'Mark as done' : 'Resolve thread'}
           className="h-6 w-6 rounded-md flex items-center justify-center text-ink-400 hover:text-green-700 hover:bg-green-50 transition-colors"
         >
           <Check className="h-3.5 w-3.5" />
@@ -645,6 +671,18 @@ function Thread({
         )}
       </div>
 
+      {assignment && (
+        <div className="flex items-center gap-1.5 mb-2 pr-24 text-[11px] font-medium text-accent-ink">
+          <UserCheck className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate" title={assignment.email}>
+            Assigned to{' '}
+            {isOwner(currentUserEmail, assignment.email)
+              ? 'you'
+              : names[assignment.email.toLowerCase()] ?? assignment.name ?? assignment.email}
+          </span>
+        </div>
+      )}
+
       <blockquote className="text-[11px] italic text-ink-500 border-l-2 border-thread-unresolved pl-2 mb-2 line-clamp-2 pr-24">
         {comment.anchor.quote}
       </blockquote>
@@ -655,6 +693,8 @@ function Thread({
         edited={comment.edited}
         body={comment.body}
         mentions={comment.mentions}
+        assignee={comment.assignee}
+        assigneeName={comment.assigneeName}
         reactions={comment.reactions}
         currentUserEmail={currentUserEmail}
         onToggleReaction={(emoji) => onToggleReaction(null, emoji)}
@@ -698,13 +738,29 @@ function Thread({
             minHeight={44}
             className="bg-ink-50"
           />
-          <div className="flex items-center justify-end mt-2">
+          {showAssign && (
+            <AssignControl
+              candidates={candidates}
+              value={assignee}
+              onChange={setPicked}
+              verb={assignment ? 'Reassign' : 'Assign'}
+            />
+          )}
+          <div className="flex items-center justify-end gap-2 mt-2">
+            {assignment && (
+              <button
+                onClick={handleResolve}
+                className="text-xs font-medium rounded-md px-3 py-1.5 text-ink-700 hover:bg-ink-100"
+              >
+                Mark as done
+              </button>
+            )}
             <button
               onClick={submitReply}
-              disabled={!replyText.trim() || replying}
+              disabled={!canReply}
               className="text-xs font-medium rounded-md px-3 py-1.5 bg-ink-900 text-white disabled:opacity-40 hover:bg-ink-800"
             >
-              {replying ? 'Posting…' : 'Reply'}
+              {replying ? 'Posting…' : assignee ? (assignment ? 'Reassign' : 'Assign') : 'Reply'}
             </button>
           </div>
         </div>
@@ -769,6 +825,8 @@ function ReplyRow({
         edited={reply.edited}
         body={reply.body}
         mentions={reply.mentions}
+        assignee={reply.assignee}
+        assigneeName={reply.assigneeName}
         reactions={reply.reactions}
         currentUserEmail={currentUserEmail}
         onToggleReaction={onToggleReaction}
@@ -786,6 +844,8 @@ function Message({
   edited,
   body,
   mentions,
+  assignee,
+  assigneeName,
   reactions,
   currentUserEmail,
   onToggleReaction,
@@ -798,6 +858,9 @@ function Message({
   edited?: string;
   body: string;
   mentions?: string[];
+  /** Set when this message assigned the thread to someone. */
+  assignee?: string;
+  assigneeName?: string;
   reactions?: Reaction[];
   currentUserEmail?: string | null;
   onToggleReaction?: (emoji: string) => Promise<void>;
@@ -805,6 +868,7 @@ function Message({
   onSaveEdit?: (body: string) => Promise<void>;
   onCancelEdit?: () => void;
 }) {
+  const names = useTeamNames();
   const initials = author
     .split(/[\s.@]/)
     .filter(Boolean)
@@ -837,6 +901,11 @@ function Message({
           <p className="text-sm text-ink-800 whitespace-pre-wrap">
             {renderWithMentions(body, mentions)}
           </p>
+          {assignee && body !== assignmentText(assignee) && (
+            <p className="mt-1 text-[11px] text-ink-500">
+              Assigned to {names[assignee.toLowerCase()] ?? assigneeName ?? assignee}
+            </p>
+          )}
           {onToggleReaction && (
             <ReactionsBar
               reactions={reactions}
@@ -1118,17 +1187,110 @@ function loadTeamNames(): Promise<Record<string, string>> {
   return teamNames;
 }
 
-/** Shows "@Maya Patel" for a stored "@maya@company.com"; the email stays in the title. */
-function Mention({ raw }: { raw: string }) {
-  const email = raw.slice(1);
-  const [name, setName] = useState<string | null>(null);
+function useTeamNames(): Record<string, string> {
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
-    void loadTeamNames().then((m) => live && setName(m[email.toLowerCase()] ?? null));
+    void loadTeamNames().then((m) => live && setNames(m));
     return () => {
       live = false;
     };
-  }, [email]);
+  }, []);
+  return names;
+}
+
+type Candidate = { email: string; name: string };
+
+/**
+ * Who a message can hand the thread to: people it mentions, then people
+ * already in the thread, then you. Whoever has it now is left out.
+ */
+function assignable({
+  text,
+  names,
+  comment,
+  me,
+}: {
+  text: string;
+  names: Record<string, string>;
+  comment?: Comment;
+  me?: string | null;
+}): Candidate[] {
+  const hasRoster = Object.keys(names).length > 0;
+  // With a roster, a half-typed address is not a person yet.
+  const mentioned = extractMentions(text).filter((e) => !hasRoster || names[e.toLowerCase()]);
+  const inThread = comment ? participants(comment) : [];
+  const isMe = (email: string) => isOwner(me ?? null, email);
+  const all: { email: string; name?: string }[] = [
+    ...mentioned.map((email) => ({ email })),
+    ...inThread.filter((p) => !isMe(p.email)),
+    ...(me ? [{ email: me }] : []),
+  ];
+  const current = comment ? currentAssignment(comment)?.email.toLowerCase() : undefined;
+  const out = new Map<string, Candidate>();
+  for (const { email, name } of all) {
+    const key = email.toLowerCase();
+    if (key === current || out.has(key)) continue;
+    out.set(key, { email: key, name: isMe(key) ? 'me' : names[key] ?? name ?? key });
+  }
+  return Array.from(out.values());
+}
+
+function AssignControl({
+  candidates,
+  value,
+  onChange,
+  verb,
+}: {
+  candidates: Candidate[];
+  value: string | undefined;
+  onChange: (email: string | null) => void;
+  verb: 'Assign' | 'Reassign';
+}) {
+  if (candidates.length === 0) return null;
+  const only = candidates.length === 1 ? candidates[0] : null;
+  return (
+    <div className="mt-2 text-xs text-ink-700">
+      <div className="flex items-center gap-2 min-w-0">
+        <label className="flex items-center gap-2 min-w-0">
+          <input
+            type="checkbox"
+            checked={Boolean(value)}
+            onChange={(e) => onChange(e.target.checked ? candidates[0].email : null)}
+            className="accent-current shrink-0"
+          />
+          <span className="truncate">
+            {verb} to{only ? ` ${only.name}` : ''}
+          </span>
+        </label>
+        {!only && (
+          <select
+            aria-label={`${verb} to`}
+            value={value ?? candidates[0].email}
+            onChange={(e) => onChange(e.target.value)}
+            className="min-w-0 flex-1 rounded-md border border-ink-200 bg-white px-1.5 py-1 text-xs"
+          >
+            {candidates.map((c) => (
+              <option key={c.email} value={c.email}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      {value && (
+        <p className="mt-1 text-[11px] text-ink-500">
+          It stays in {candidates.find((c) => c.email === value)?.name === 'me' ? 'your' : 'their'} inbox until it is marked done.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Shows "@Maya Patel" for a stored "@maya@company.com"; the email stays in the title. */
+function Mention({ raw }: { raw: string }) {
+  const email = raw.slice(1);
+  const name = useTeamNames()[email.toLowerCase()];
   return (
     <span title={email} className="text-accent-ink font-medium bg-accent/10 px-1 rounded">
       @{name ?? email}

@@ -81,7 +81,8 @@ export const CommentDecorations = Extension.create<{
 });
 
 function buildDecorationSet(doc: PMNode, state: DecoState): DecorationSet {
-  const active = state.comments.filter((c) => !c.resolved);
+  // Orphaned threads have no text left to highlight; they are listed in the sidebar.
+  const active = state.comments.filter((c) => !c.resolved && !c.anchor.orphaned);
   if (active.length === 0) return DecorationSet.empty;
 
   const { plain, map } = collectPlainText(doc);
@@ -111,7 +112,7 @@ function buildDecorationSet(doc: PMNode, state: DecoState): DecorationSet {
  * ProseMirror position. Block boundaries become a single '\n' so contexts
  * built across paragraphs still find their match.
  */
-function collectPlainText(doc: PMNode): { plain: string; map: number[] } {
+export function collectPlainText(doc: PMNode): { plain: string; map: number[] } {
   const chars: string[] = [];
   const map: number[] = [];
   let lastBlockEnd = -1;
@@ -134,6 +135,12 @@ function collectPlainText(doc: PMNode): { plain: string; map: number[] } {
     return true;
   });
   return { plain: chars.join(''), map };
+}
+
+/** Offset into the plain text for a ProseMirror position. */
+export function plainOffsetAt(map: number[], pos: number): number {
+  const i = map.findIndex((p) => p >= pos);
+  return i === -1 ? map.length : i;
 }
 
 /**
@@ -203,18 +210,28 @@ function scoreContext(
   after: string,
 ): number {
   if (!before && !after) return 0;
-  const bBody = body.slice(Math.max(0, idx - before.length), idx);
-  const aBody = body.slice(idx + needle.length, idx + needle.length + after.length);
+  // The stored context is raw markdown and `body` is what the editor shows, so
+  // compare them without spacing or markdown punctuation. Otherwise a heading
+  // mark or a blank line next to the quote hides which copy is the right one.
+  const wantBefore = squash(before);
+  const wantAfter = squash(after);
+  const hasBefore = squash(body.slice(Math.max(0, idx - before.length * 2), idx));
+  const end = idx + needle.length;
+  const hasAfter = squash(body.slice(end, end + after.length * 2));
   let score = 0;
-  for (let i = 1; i <= Math.min(bBody.length, before.length); i++) {
-    if (bBody[bBody.length - i] !== before[before.length - i]) break;
+  for (let i = 1; i <= Math.min(hasBefore.length, wantBefore.length); i++) {
+    if (hasBefore[hasBefore.length - i] !== wantBefore[wantBefore.length - i]) break;
     score++;
   }
-  for (let i = 0; i < Math.min(aBody.length, after.length); i++) {
-    if (aBody[i] !== after[i]) break;
+  for (let i = 0; i < Math.min(hasAfter.length, wantAfter.length); i++) {
+    if (hasAfter[i] !== wantAfter[i]) break;
     score++;
   }
   return score;
+}
+
+function squash(s: string): string {
+  return s.replace(/[\s*_~`#>|\\[\]-]/g, '');
 }
 
 function normalize(s: string): { norm: string; map: number[] } {

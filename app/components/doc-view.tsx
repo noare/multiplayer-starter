@@ -8,7 +8,9 @@ import { AlertTriangle, Check, ExternalLink, History, LayoutDashboard, Loader2, 
 import clsx from 'clsx';
 import { CommentSidebar } from './comment-sidebar';
 import { DocEditor, type DocEditorHandle, type SelectionInfo } from './doc-editor';
-import { locateAnchorFuzzy, type Comment, type CommentAnchor, type Reaction } from '@/lib/comments';
+import { assignmentText, extractMentions } from '@/lib/assignment';
+import { anchorForSelection, type Comment, type CommentAnchor, type Reaction } from '@/lib/comments';
+import { collectPlainText, plainOffsetAt } from '@/lib/tiptap-comment-decorations';
 import { splitFrontmatter } from '@/lib/markdown-frontmatter';
 import { displayLabelFromName } from '@/lib/tree';
 
@@ -24,6 +26,8 @@ const COMPANION_VIEWS: Record<string, { href: string; label: string }> = {
 };
 
 const AUTOSAVE_IDLE_MS = 12_000;
+/** How often an open doc asks the server whether anything changed. */
+const CHANGE_CHECK_MS = 15_000;
 
 type DocPayload = {
   path: string;
@@ -109,9 +113,11 @@ export function DocView({ path }: { path: string }) {
   const latestEditorMdRef = useRef<string>('');
   // Server-known baseline. Updated on every successful save so subsequent
   // saves use the latest commit id without round-tripping a full reload.
-  // `baseCommitIdRef` is ALSO advanced after every comment write (reply,
-  // resolve, react, etc.) — those commits change the file's lastCommitId,
-  // so without refresh the next real edit-save 409s.
+  // Comment writes (reply, resolve, react, ...) do NOT advance it: the commit
+  // they return may sit on top of someone else's text edit this editor has
+  // not seen, and claiming that version as the base would overwrite it on the
+  // next save. The edit route tells "only the discussion changed" apart from
+  // "the text changed" itself and merges accordingly.
   const baseBodyRef = useRef<string>('');
   const baseCommitIdRef = useRef<string>('');
   // The editor's *serialization* of the currently-loaded content. May differ
@@ -121,6 +127,14 @@ export function DocView({ path }: { path: string }) {
   // doesn't immediately appear dirty.
   const editorBaselineRef = useRef<string>('');
   const editorBaselineCapturedRef = useRef<boolean>(false);
+  // What the server needs to merge a late save: the stored body at the base
+  // version, and the editor's serialization of that same version.
+  const mergeBaseRef = useRef<{ stored: string; editor: string }>({ stored: '', editor: '' });
+  // Latest known version on the server, as last seen by a save or a change
+  // check. Ahead of `baseCommitIdRef` while there are remote changes this
+  // editor has not taken in.
+  const seenCommitIdRef = useRef<string>('');
+  const saveStatusRef = useRef<SaveStatus>('clean');
   // YAML frontmatter, kept out of the editor's reach. Tiptap's markdown
   // roundtrip mangles `---\nkey: val\n---` into `## key:` H2 headers, so we
   // strip it before passing content to the editor and re-prepend it on save.
@@ -163,6 +177,8 @@ export function DocView({ path }: { path: string }) {
     // Server is always the baseline. Local draft (if any) sits on top.
     baseBodyRef.current = bodyOnly;
     baseCommitIdRef.current = doc.lastCommitId;
+    seenCommitIdRef.current = doc.lastCommitId;
+    mergeBaseRef.current = { stored: bodyOnly, editor: '' };
     // Re-capture editor baseline on the next first-emission after the editor
     // mounts/parses initialMarkdown.
     editorBaselineCapturedRef.current = false;
@@ -180,6 +196,9 @@ export function DocView({ path }: { path: string }) {
         ? `You have an unsaved draft from ~${ageMin}m ago. Restore it?`
         : `You have a draft from ~${ageMin}m ago, but the doc has been updated by someone else since. Restore your draft anyway? (You'll be editing on top of their changes — review carefully.)`;
       if (window.confirm(msg)) {
+        // The draft is unsaved work: the baseline stays the server's text.
+        editorBaselineCapturedRef.current = true;
+        editorBaselineRef.current = bodyOnly;
         latestEditorMdRef.current = draftBody;
         setEditorInitial(draftBody);
         setSaveStatus('unsaved');
@@ -204,29 +223,9 @@ export function DocView({ path }: { path: string }) {
     // not exactly match when re-rendered later, but `locateAnchorFuzzy` and
     // the editor decoration's plain-text matcher will both recover most cases.
     const body = latestEditorMdRef.current || doc.body;
-    const exact = body.indexOf(quote);
-    let anchor: CommentAnchor;
-    if (exact !== -1) {
-      anchor = {
-        quote,
-        quoteRaw: quote,
-        before: body.slice(Math.max(0, exact - 30), exact),
-        after: body.slice(exact + quote.length, Math.min(body.length, exact + quote.length + 30)),
-      };
-    } else {
-      const loc = locateAnchorFuzzy(body, { quote, before: '', after: '' });
-      if (loc) {
-        anchor = {
-          quote,
-          quoteRaw: body.slice(loc.start, loc.end),
-          before: body.slice(Math.max(0, loc.start - 30), loc.start),
-          after: body.slice(loc.end, Math.min(body.length, loc.end + 30)),
-        };
-      } else {
-        const trimmed = quote.length > 200 ? quote.slice(0, 200) : quote;
-        anchor = { quote: trimmed, before: '', after: '' };
-      }
-    }
+    const pm = editorRef.current?.getEditor()?.state.doc;
+    const { plain, map } = pm ? collectPlainText(pm) : { plain: body, map: [] };
+    const anchor: CommentAnchor = anchorForSelection(body, quote, plain, plainOffsetAt(map, sel.from));
 
     // Position the draft card next to the selected text
     let top = 0;
@@ -244,7 +243,7 @@ export function DocView({ path }: { path: string }) {
   }, [doc]);
 
   const submitNewComment = useCallback(
-    async (body: string) => {
+    async (body: string, assignee?: string) => {
       if (!doc || !draftAnchor) return;
       const me = session?.user?.email ?? '';
       const meName = session?.user?.name ?? me.split('@')[0] ?? 'You';
@@ -256,7 +255,8 @@ export function DocView({ path }: { path: string }) {
         authorName: meName,
         created: new Date().toISOString(),
         body,
-        mentions: clientExtractMentions(body),
+        mentions: extractMentions(body),
+        assignee,
         thread: [],
         resolved: false,
       };
@@ -271,11 +271,10 @@ export function DocView({ path }: { path: string }) {
         const res = await fetch(`/api/comments/${path}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'add', anchor: submittedAnchor, body }),
+          body: JSON.stringify({ action: 'add', anchor: submittedAnchor, body, assignee }),
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -290,7 +289,8 @@ export function DocView({ path }: { path: string }) {
   );
 
   const submitReply = useCallback(
-    async (commentId: string, body: string) => {
+    async (commentId: string, text: string, assignee?: string) => {
+      const body = text.trim() || (assignee ? assignmentText(assignee) : '');
       const me = session?.user?.email ?? '';
       const meName = session?.user?.name ?? me.split('@')[0] ?? 'You';
       const tempReplyId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -300,7 +300,8 @@ export function DocView({ path }: { path: string }) {
         authorName: meName,
         created: new Date().toISOString(),
         body,
-        mentions: clientExtractMentions(body),
+        mentions: extractMentions(body),
+        assignee,
       };
       setDoc((prev) =>
         prev
@@ -319,11 +320,10 @@ export function DocView({ path }: { path: string }) {
         const res = await fetch(`/api/comments/${path}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'reply', commentId, body }),
+          body: JSON.stringify({ action: 'reply', commentId, body: text, assignee }),
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -351,7 +351,7 @@ export function DocView({ path }: { path: string }) {
 
   const editComment = useCallback(
     async (commentId: string, body: string) => {
-      const newMentions = clientExtractMentions(body);
+      const newMentions = extractMentions(body);
       let snapshot: Comment | undefined;
       setDoc((prev) => {
         if (!prev) return prev;
@@ -374,7 +374,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -398,7 +397,7 @@ export function DocView({ path }: { path: string }) {
 
   const editReply = useCallback(
     async (commentId: string, replyId: string, body: string) => {
-      const newMentions = clientExtractMentions(body);
+      const newMentions = extractMentions(body);
       let snapshot: Comment | undefined;
       setDoc((prev) => {
         if (!prev) return prev;
@@ -428,7 +427,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -470,7 +468,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -511,7 +508,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -571,7 +567,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -626,7 +621,6 @@ export function DocView({ path }: { path: string }) {
         });
         if (!res.ok) throw new Error(await res.text());
         const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-        if (data.commitId) baseCommitIdRef.current = data.commitId;
         if (data.comments) {
           setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
         }
@@ -647,13 +641,62 @@ export function DocView({ path }: { path: string }) {
       });
       if (!res.ok) throw new Error(await res.text());
       const data = (await res.json()) as { commitId?: string; comments?: Comment[] };
-      if (data.commitId) baseCommitIdRef.current = data.commitId;
       if (data.comments) {
         setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
       }
     },
     [path],
   );
+
+  // Move the open editor onto a newer server version: used when a save came
+  // back merged with someone else's change, and when the change check finds new
+  // text and nothing is unsaved here.
+  const adoptServerVersion = useCallback(
+    (next: { body: string; lastCommitId: string; comments?: Comment[] }) => {
+      const { frontmatter, body: bodyOnly } = splitFrontmatter(next.body);
+      frontmatterRef.current = frontmatter;
+      baseBodyRef.current = bodyOnly;
+      baseCommitIdRef.current = next.lastCommitId;
+      seenCommitIdRef.current = next.lastCommitId;
+      const shown = editorRef.current?.replaceContent(bodyOnly) ?? bodyOnly;
+      mergeBaseRef.current = { stored: bodyOnly, editor: shown };
+      editorBaselineCapturedRef.current = true;
+      editorBaselineRef.current = shown;
+      latestEditorMdRef.current = shown;
+      if (autosaveTimerRef.current) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      clearDraft(path);
+      setDoc((prev) =>
+        prev
+          ? {
+              ...prev,
+              body: next.body,
+              lastCommitId: next.lastCommitId,
+              comments: next.comments ?? prev.comments,
+            }
+          : prev,
+      );
+      setSaveStatus('clean');
+    },
+    [path],
+  );
+
+  // The editor reports its first output only if loading changed something. If
+  // the stored markdown round-trips exactly it stays silent, so take the
+  // baseline from it directly once it has settled on the content.
+  useEffect(() => {
+    if (editorInitial === null) return;
+    const timer = window.setTimeout(() => {
+      if (editorBaselineCapturedRef.current || !editorRef.current?.getEditor()) return;
+      const markdown = editorRef.current.getMarkdown();
+      editorBaselineCapturedRef.current = true;
+      editorBaselineRef.current = markdown;
+      mergeBaseRef.current = { ...mergeBaseRef.current, editor: markdown };
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [editorInitial]);
 
   const performAutosave = useCallback(async () => {
     if (!editorRef.current) return;
@@ -676,10 +719,17 @@ export function DocView({ path }: { path: string }) {
       // Re-prepend the frontmatter the editor never saw, so the saved file
       // round-trips intact even before the API-side defensive guard kicks in.
       const payloadBody = frontmatterRef.current + body;
+      const mergeBase = mergeBaseRef.current;
       const res = await fetch(`/api/edit/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: payloadBody, baseCommitId: baseCommitIdRef.current }),
+        body: JSON.stringify({
+          body: payloadBody,
+          baseCommitId: baseCommitIdRef.current,
+          baseBody: frontmatterRef.current + mergeBase.stored,
+          // Only meaningful once the editor has reported its first output.
+          ...(mergeBase.editor ? { baseEditorBody: frontmatterRef.current + mergeBase.editor } : {}),
+        }),
       });
       if (res.status === 409) {
         setSaveStatus('conflict');
@@ -689,16 +739,53 @@ export function DocView({ path }: { path: string }) {
         setSaveStatus('error');
         return;
       }
-      const data = (await res.json()) as { commitId?: string };
-      // Advance both baselines so subsequent dirty checks compare against the
-      // just-saved body, and subsequent saves don't 409 against ourselves.
+      const data = (await res.json()) as {
+        commitId?: string;
+        merged?: boolean;
+        body?: string;
+        comments?: Comment[];
+      };
+      // Anchors were moved through this edit on the server (and threads whose
+      // text was deleted are now orphaned), so take its copy of the threads.
+      if (data.comments) {
+        setDoc((prev) => (prev ? { ...prev, comments: data.comments! } : prev));
+      }
+      const current = editorRef.current.getMarkdown();
+
+      if (data.merged && typeof data.body === 'string') {
+        // The save was merged with someone else's change: the stored text is
+        // no longer what this editor holds.
+        if (current === body) {
+          // Nothing typed since the save went out: show the merged text.
+          adoptServerVersion({
+            body: data.body,
+            lastCommitId: data.commitId ?? baseCommitIdRef.current,
+            comments: data.comments,
+          });
+        } else {
+          // Still typing. What was just sent is now the common ancestor: the
+          // stored text is that plus their change, the editor is that plus
+          // the new typing. The old version token stays, so the next save is
+          // merged again and brings their change in.
+          editorBaselineRef.current = body;
+          mergeBaseRef.current = { stored: body, editor: body };
+          setSaveStatus('unsaved');
+        }
+        return;
+      }
+
+      // Plain save: the stored text is now exactly what was sent. Advance
+      // every baseline so dirty checks and the next save start from here.
       baseBodyRef.current = body;
       editorBaselineRef.current = body;
-      if (data.commitId) baseCommitIdRef.current = data.commitId;
+      mergeBaseRef.current = { stored: body, editor: body };
+      if (data.commitId) {
+        baseCommitIdRef.current = data.commitId;
+        seenCommitIdRef.current = data.commitId;
+      }
       clearDraft(path);
       // If the user kept typing while the save was in flight, the editor has
       // moved on — stay dirty and schedule another pass.
-      const current = editorRef.current.getMarkdown();
       if (current !== body) {
         setSaveStatus('unsaved');
       } else {
@@ -714,7 +801,7 @@ export function DocView({ path }: { path: string }) {
         window.setTimeout(() => performAutosave(), 0);
       }
     }
-  }, [path]);
+  }, [path, adoptServerVersion]);
 
   const scheduleAutosave = useCallback(() => {
     if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
@@ -743,6 +830,7 @@ export function DocView({ path }: { path: string }) {
       if (!editorBaselineCapturedRef.current) {
         editorBaselineCapturedRef.current = true;
         editorBaselineRef.current = markdown;
+        mergeBaseRef.current = { ...mergeBaseRef.current, editor: markdown };
         // Status was already set by the load effect ('clean' for normal load,
         // 'unsaved' for draft-restored). Don't override.
         return;
@@ -785,6 +873,51 @@ export function DocView({ path }: { path: string }) {
     setSaveStatus('clean');
     await reload();
   }, [reload]);
+
+  useEffect(() => {
+    saveStatusRef.current = saveStatus;
+  }, [saveStatus]);
+
+  // Change check. While the page is visible, ask every few seconds whether the
+  // doc has moved on. New comments and replies always come in. New text comes
+  // in only when there is nothing unsaved here; otherwise it is left for the
+  // next save, where the server merges the two.
+  useEffect(() => {
+    let stopped = false;
+    async function check() {
+      if (stopped || document.visibilityState !== 'visible') return;
+      if (saveInFlightRef.current || !seenCommitIdRef.current) return;
+      try {
+        const r = await fetch(`/api/doc/${path}?since=${encodeURIComponent(seenCommitIdRef.current)}`);
+        if (!r.ok || stopped) return;
+        const d = (await r.json()) as Partial<DocPayload> & { changed?: boolean };
+        if (d.changed === false || !d.lastCommitId || typeof d.body !== 'string') return;
+        // A save may have started while this request was out; it will report
+        // the latest state itself.
+        if (saveInFlightRef.current) return;
+        const incoming = splitFrontmatter(d.body).body;
+        const textChanged = incoming !== baseBodyRef.current;
+        if (!textChanged || saveStatusRef.current !== 'clean') {
+          // Same text, or unsaved work here: take the discussion only. New
+          // text is not marked as seen, so it is offered again next time.
+          if (!textChanged) seenCommitIdRef.current = d.lastCommitId;
+          setDoc((prev) => (prev && d.comments ? { ...prev, comments: d.comments } : prev));
+          return;
+        }
+        // Nothing unsaved: show their version.
+        adoptServerVersion({ body: d.body, lastCommitId: d.lastCommitId, comments: d.comments });
+      } catch {
+        // Offline or a hiccup: the next tick tries again.
+      }
+    }
+    const timer = window.setInterval(check, CHANGE_CHECK_MS);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [path, adoptServerVersion]);
 
   // Flush autosave when the tab loses focus or visibility changes
   useEffect(() => {
@@ -1224,16 +1357,4 @@ function applyToggle(
     return next.length === 0 ? undefined : next;
   }
   return [...arr, { emoji, author: email, authorName: name, created: now }];
-}
-
-// Mirror the server's extractMentions logic so optimistic comments carry
-// the right metadata before the server-confirmed list lands.
-function clientExtractMentions(body: string): string[] {
-  const found = new Set<string>();
-  const regex = /@([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(body))) {
-    found.add(match[1]);
-  }
-  return Array.from(found);
 }

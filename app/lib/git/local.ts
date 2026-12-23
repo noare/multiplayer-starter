@@ -213,20 +213,41 @@ async function getCommitDiff(commitId: string): Promise<CommitDiff[]> {
   return diffs;
 }
 
+/**
+ * One writer per file at a time. The hosted providers do the version check
+ * and the write as one step on their side; on disk they are two steps, and
+ * without this two writers that read the same version would both pass the
+ * check and the second would overwrite the first.
+ */
+const writeQueues = new Map<string, Promise<unknown>>();
+
+function inWriteOrder<T>(path: string, task: () => Promise<T>): Promise<T> {
+  const previous = writeQueues.get(path) ?? Promise.resolve();
+  const run = previous.then(task, task);
+  const settled = run.catch(() => undefined);
+  writeQueues.set(path, settled);
+  settled.then(() => {
+    if (writeQueues.get(path) === settled) writeQueues.delete(path);
+  });
+  return run;
+}
+
 async function commitFile(args: CommitFileArgs): Promise<{ commitId: string }> {
-  const current = await readText(args.path);
-  if (args.action === 'create' && current !== null) {
-    throw new Error(`Local commit failed: 400 ${args.path} already exists`);
-  }
-  if (args.lastCommitId && current !== null && blobSha(current) !== args.lastCommitId) {
-    throw new Error(`Local commit failed: 409 ${args.path} changed on disk (stale sha)`);
-  }
-  const target = abs(args.path);
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, args.content, 'utf-8');
-  console.info(`[git:local] wrote ${args.path}: ${fullCommitMessage(args).split('\n')[0]}`);
-  afterCommit(args.path, args.content);
-  return { commitId: blobSha(args.content) };
+  return inWriteOrder(args.path, async () => {
+    const current = await readText(args.path);
+    if (args.action === 'create' && current !== null) {
+      throw new Error(`Local commit failed: 400 ${args.path} already exists`);
+    }
+    if (args.lastCommitId && current !== null && blobSha(current) !== args.lastCommitId) {
+      throw new Error(`Local commit failed: 409 ${args.path} changed on disk (stale sha)`);
+    }
+    const target = abs(args.path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, args.content, 'utf-8');
+    console.info(`[git:local] wrote ${args.path}: ${fullCommitMessage(args).split('\n')[0]}`);
+    afterCommit(args.path, args.content);
+    return { commitId: blobSha(args.content) };
+  });
 }
 
 async function mutateFile(args: MutateFileArgs): Promise<{ commitId: string }> {

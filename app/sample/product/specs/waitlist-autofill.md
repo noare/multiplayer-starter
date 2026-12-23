@@ -42,5 +42,14 @@ The order is not first come, first served. The front desk can mark a patient as 
       created: '2026-12-02T11:00:00.000Z'
       body: "We decided on Nov 10 to offer to one patient at a time, because two people saying yes to one slot is the worst outcome for the front desk. I would shorten the window for same-day slots before I would break that rule."
       mentions: []
+    - id: r_wait011
+      author: priya@larkspur.example
+      authorName: Priya Nair
+      created: '2026-12-02T11:04:00.000Z'
+      body: "@dana@larkspur.example can you ask Bayview how quickly their patients answer a text? That tells us how short the window can be."
+      mentions:
+        - dana@larkspur.example
+      assignee: dana@larkspur.example
+      assigneeName: Dana Whitfield
   resolved: false
 -->

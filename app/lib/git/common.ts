@@ -41,13 +41,40 @@ export async function readFileFresh(provider: Pick<GitProvider, 'readFile'>, pat
   return provider.readFile(path);
 }
 
-/** Read, transform, commit back; retries once on a concurrent-write conflict. */
+/** How many times a read-transform-commit is tried before giving up. */
+const MUTATE_MAX_ATTEMPTS = 5;
+
+/**
+ * True when a commit was refused because the file changed after it was read
+ * (GitLab 400 "stale", GitHub 409 "sha", local "stale").
+ */
+export function isWriteConflict(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /400|409|stale|sha/i.test(msg);
+}
+
+/** Wait before retry `attempt` (0-based): 60ms, 120ms, 240ms..., with jitter so
+ *  two writers that collided do not collide again in step. */
+export function backoffMs(attempt: number): number {
+  const base = 60 * 2 ** attempt;
+  return base + Math.floor(Math.random() * base);
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * Read, transform, commit back. This is the one way a small change (a comment
+ * action, a table cell) is written: the transform is re-run against a fresh
+ * read each time another write gets in first, so concurrent changes to one
+ * file are applied one after another and none overwrites another.
+ */
 export async function mutateFileWith(
   provider: Pick<GitProvider, 'readFile' | 'commitFile'>,
   args: MutateFileArgs,
 ): Promise<{ commitId: string }> {
-  let attempt = 0;
-  while (attempt < 2) {
+  for (let attempt = 0; attempt < MUTATE_MAX_ATTEMPTS; attempt++) {
     // Always use a fresh read for writes so the concurrency token is current.
     const current = await readFileFresh(provider, args.path);
     if (!current) throw new Error(`File not found: ${args.path}`);
@@ -63,10 +90,8 @@ export async function mutateFileWith(
         lastCommitId: current.lastCommitId,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      // Retry once on concurrent-write conflicts (GitLab 400 "stale", GitHub 409 "sha").
-      if (attempt === 0 && /400|409|stale|sha/i.test(msg)) {
-        attempt += 1;
+      if (isWriteConflict(err) && attempt < MUTATE_MAX_ATTEMPTS - 1) {
+        await sleep(backoffMs(attempt));
         continue;
       }
       throw err;

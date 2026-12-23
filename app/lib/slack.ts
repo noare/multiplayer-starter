@@ -1,5 +1,5 @@
 /**
- * Slack notification for @-mentions.
+ * Slack notification for @-mentions and assignments.
  *
  * If SLACK_BOT_TOKEN is not configured, notifications silently no-op.
  * That way the comment commit always succeeds even if Slack is down or
@@ -42,6 +42,8 @@ async function resolveSlackUserId(email: string): Promise<string | null> {
 
 type NotifyArgs = {
   mentionedEmails: string[];
+  /** Person the message assigns the thread to. Told once, as an assignment, even if also mentioned. */
+  assigneeEmail?: string;
   fromName: string;
   fromEmail: string;
   docPath: string;
@@ -52,12 +54,13 @@ type NotifyArgs = {
 };
 
 export async function notifyMentions(args: NotifyArgs): Promise<void> {
-  if (!args.mentionedEmails.length) return;
+  const recipients = recipientsOf(args);
+  if (!recipients.length) return;
   if (!TOKEN) return;
 
   const team = await loadTeam();
   const resolved = await Promise.all(
-    args.mentionedEmails.map((email) => resolveTarget(email, team)),
+    recipients.map((email) => resolveTarget(email, team)),
   );
 
   // Send DMs in parallel
@@ -66,8 +69,8 @@ export async function notifyMentions(args: NotifyArgs): Promise<void> {
       if (!target.channel) return;
       await slackPost('chat.postMessage', {
         channel: target.channel,
-        text: plainText(args, target.name),
-        blocks: blocks(args, target.name),
+        text: plainText(args, target.name, target.email),
+        blocks: blocks(args, target.email),
         unfurl_links: false,
       });
     }),
@@ -124,19 +127,30 @@ async function resolveTarget(email: string, team: TeamMember[]): Promise<Resolve
   };
 }
 
-function plainText(args: NotifyArgs, name: string): string {
-  const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
-  return `${name}, ${args.fromName} mentioned you on ${args.docPath}: "${truncate(args.body, 140)}" ${threadUrl}`;
+function recipientsOf(args: NotifyArgs): string[] {
+  const all = [...(args.assigneeEmail ? [args.assigneeEmail] : []), ...args.mentionedEmails];
+  return Array.from(new Set(all.map((e) => e.toLowerCase())));
 }
 
-function blocks(args: NotifyArgs, _name: string): unknown[] {
+function isAssignee(args: NotifyArgs, email: string): boolean {
+  return args.assigneeEmail?.toLowerCase() === email.toLowerCase();
+}
+
+function plainText(args: NotifyArgs, name: string, email: string): string {
+  const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
+  const what = isAssignee(args, email) ? 'assigned you a thread' : 'mentioned you';
+  return `${name}, ${args.fromName} ${what} on ${args.docPath}: "${truncate(args.body, 140)}" ${threadUrl}`;
+}
+
+function blocks(args: NotifyArgs, email: string): unknown[] {
+  const what = isAssignee(args, email) ? 'assigned you a thread' : 'mentioned you';
   const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
   return [
     {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `*${args.fromName}* mentioned you in *<${threadUrl}|${prettyPath(args.docPath)}>*`,
+        text: `*${args.fromName}* ${what} in *<${threadUrl}|${prettyPath(args.docPath)}>*`,
       },
     },
     {

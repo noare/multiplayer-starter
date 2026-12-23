@@ -1,10 +1,11 @@
 'use client';
 
 import { cfg } from '@/lib/config';
+import { needsAttention, type InboxItem } from '@/lib/inbox';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { AtSign, LogOut, Menu, Network, X, Radar } from 'lucide-react';
+import { Inbox, LogOut, Menu, Network, X, Radar } from 'lucide-react';
 import clsx from 'clsx';
 import { usePathname } from 'next/navigation';
 import { SidebarNav } from './sidebar-nav';
@@ -35,21 +36,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancel = false;
-    type InboxBadgeItem = {
-      latestActivityAt: string;
-      myLatestEngagementAt: string | null;
-    };
     fetch('/api/inbox')
       .then((r) => r.json())
-      .then((d: { items?: InboxBadgeItem[] }) => {
+      .then((d: { items?: InboxItem[] }) => {
         if (cancel) return;
-        // "Needs attention" = never engaged OR engaged before latest activity.
-        const count = (d.items ?? []).filter(
-          (it) =>
-            !it.myLatestEngagementAt ||
-            it.myLatestEngagementAt < it.latestActivityAt,
-        ).length;
-        setUnread(count);
+        setUnread((d.items ?? []).filter(needsAttention).length);
       })
       .catch(() => !cancel && setUnread(null));
     return () => {
@@ -78,9 +69,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/inbox"
           className="ml-auto relative p-2 -mr-1 rounded-md text-ink-700 hover:bg-ink-100"
-          aria-label="Mentions"
+          aria-label="Inbox"
         >
-          <AtSign className="h-4 w-4" />
+          <Inbox className="h-4 w-4" />
           {unread !== null && unread > 0 && (
             <span className="absolute top-0.5 right-0.5 bg-accent text-white text-[10px] font-semibold rounded-full px-1.5 py-0.5 min-w-[1.1rem] text-center leading-none">
               {unread}
@@ -108,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           drawerOpen ? 'translate-x-0 shadow-2xl md:shadow-none' : '-translate-x-full md:translate-x-0',
         )}
       >
-        {/* Top: branding + mentions pinned */}
+        {/* Top: branding + inbox pinned */}
         <div className="px-4 pt-5 md:pt-6 pb-3 border-b border-ink-200/60">
           <div className="flex items-center justify-between mb-3">
             <Link
@@ -140,8 +131,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : 'text-ink-700 hover:bg-ink-100',
             )}
           >
-            <AtSign className="h-3.5 w-3.5" />
-            <span>Mentions</span>
+            <Inbox className="h-3.5 w-3.5" />
+            <span>Inbox</span>
             {unread !== null && unread > 0 && (
               <span className="ml-auto bg-accent text-white text-[10px] font-semibold rounded-full px-1.5 py-0.5 min-w-[1.25rem] text-center">
                 {unread}

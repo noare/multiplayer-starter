@@ -6,12 +6,13 @@ import {
   serializeComments,
   newCommentId,
   newReplyId,
-  extractMentions,
   type Comment,
   type CommentAnchor,
   type Reaction,
 } from '@/lib/comments';
+import { assignmentText, currentAssignment, extractMentions, participants } from '@/lib/assignment';
 import { notifyMentions } from '@/lib/slack';
+import { findMember, loadTeam } from '@/lib/team';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,12 +20,17 @@ type AddBody = {
   action: 'add';
   anchor: CommentAnchor;
   body: string;
+  /** Email of the person the new thread is assigned to. */
+  assignee?: string;
 };
 
 type ReplyBody = {
   action: 'reply';
   commentId: string;
+  /** May be empty when `assignee` is set. */
   body: string;
+  /** Email of the person this reply hands the thread to. */
+  assignee?: string;
 };
 
 type ResolveBody = {
@@ -113,12 +119,20 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
   // commit succeeds so a notification failure never blocks the comment.
   type NotifyMeta = {
     mentions: string[];
+    assignee?: string;
     commentId: string;
     body: string;
     quote: string;
   };
   const notifyRef: { current: NotifyMeta | null } = { current: null };
   const updatedRef: { current: Comment[] } = { current: [] };
+
+  // Looked up before the write so the transform stays synchronous.
+  const assigneeEmail =
+    (payload.action === 'add' || payload.action === 'reply') && typeof payload.assignee === 'string'
+      ? payload.assignee.trim().toLowerCase()
+      : '';
+  const member = assigneeEmail ? findMember(await loadTeam(), assigneeEmail) : undefined;
 
   try {
     const { commitId } = await mutateFile({
@@ -128,11 +142,15 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
       message: commitMessage(payload, path),
       transform: (current: string) => {
         const { body, comments } = extractCommentBlock(current);
-        const { next, fired } = applyAction(comments, payload, {
-          email: actorEmail,
-          name: actorName,
-        });
-        if (fired) notifyRef.current = fired;
+        const { next, fired } = applyAction(
+          comments,
+          payload,
+          { email: actorEmail, name: actorName },
+          assigneeEmail ? { email: assigneeEmail, name: member?.name, onRoster: Boolean(member) } : null,
+        );
+        // Overwrite rather than set: a retried write must not keep the
+        // notification of the attempt that lost.
+        notifyRef.current = fired ?? null;
         updatedRef.current = next;
         return serializeComments(body, next);
       },
@@ -145,6 +163,7 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
       const appUrl = process.env.NEXTAUTH_URL ?? `${proto}://${host}`;
       notifyMentions({
         mentionedEmails: n.mentions,
+        assigneeEmail: n.assignee,
         fromName: actorName,
         fromEmail: actorEmail,
         docPath: path,
@@ -172,9 +191,11 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
 function commitMessage(payload: Body, path: string): string {
   switch (payload.action) {
     case 'add':
-      return `comment(${path}): new thread`;
+      return `comment(${path}): new thread${payload.assignee ? `, assigned to ${payload.assignee}` : ''}`;
     case 'reply':
-      return `comment(${path}): reply on ${payload.commentId}`;
+      return payload.assignee
+        ? `comment(${path}): assign ${payload.commentId} to ${payload.assignee}`
+        : `comment(${path}): reply on ${payload.commentId}`;
     case 'resolve':
       return `comment(${path}): resolve ${payload.commentId}`;
     case 'reopen':
@@ -196,13 +217,38 @@ function commitMessage(payload: Body, path: string): string {
 
 type ActionResult = {
   next: Comment[];
-  fired?: { mentions: string[]; commentId: string; body: string; quote: string };
+  fired?: { mentions: string[]; assignee?: string; commentId: string; body: string; quote: string };
 };
+
+type AssigneeRequest = { email: string; name?: string; onRoster: boolean };
+
+/**
+ * The fields an assigning message carries. Only someone who can be reached
+ * qualifies: on the roster, already in the thread, or named in the message.
+ */
+function assignmentFields(
+  request: AssigneeRequest | null,
+  text: string,
+  actor: { email: string; name: string },
+  thread?: Comment,
+): { assignee?: string; assigneeName?: string } {
+  if (!request) return {};
+  const known = [...(thread ? participants(thread) : []), actor].find(
+    (p) => p.email.toLowerCase() === request.email,
+  );
+  const named = extractMentions(text).some((m) => m.toLowerCase() === request.email);
+  if (!request.onRoster && !known && !named) {
+    throw new CommentActionError(`${request.email} is not on the team roster.`, 400);
+  }
+  const name = request.name ?? known?.name;
+  return { assignee: request.email, ...(name ? { assigneeName: name } : {}) };
+}
 
 function applyAction(
   comments: Comment[],
   payload: Body,
   actor: { email: string; name: string },
+  assigneeRequest: AssigneeRequest | null,
 ): ActionResult {
   const now = new Date().toISOString();
 
@@ -216,6 +262,8 @@ function applyAction(
       const mentionsForNotify = mentions.filter(
         (m) => m.toLowerCase() !== actor.email.toLowerCase(),
       );
+      const assignment = assignmentFields(assigneeRequest, text, actor);
+      const assigneeForNotify = notifiable(assignment.assignee, actor.email);
       const newComment: Comment = {
         id: newCommentId(),
         anchor: payload.anchor,
@@ -224,14 +272,16 @@ function applyAction(
         created: now,
         body: text,
         mentions,
+        ...assignment,
         thread: [],
         resolved: false,
       };
       return {
         next: [...comments, newComment],
-        fired: mentionsForNotify.length
+        fired: mentionsForNotify.length || assigneeForNotify
           ? {
               mentions: mentionsForNotify,
+              assignee: assigneeForNotify,
               commentId: newComment.id,
               body: text,
               quote: payload.anchor.quote,
@@ -240,13 +290,22 @@ function applyAction(
       };
     }
     case 'reply': {
-      const text = (payload.body ?? '').trim();
+      const target = comments.find((c) => c.id === payload.commentId);
+      if (!target) throw new CommentActionError('Comment not found.', 404);
+      const already = currentAssignment(target)?.email.toLowerCase() === assigneeRequest?.email;
+      const request = already ? null : assigneeRequest;
+      if (request && target.resolved) {
+        throw new CommentActionError('This thread was closed. Reopen it to assign it.', 409);
+      }
+      const written = (payload.body ?? '').trim();
+      const assignment = assignmentFields(request, written, actor, target);
+      const assigneeForNotify = notifiable(assignment.assignee, actor.email);
+      const text = written || (assignment.assignee ? assignmentText(assignment.assignee) : '');
       if (!text) return { next: comments };
       const mentions = extractMentions(text);
       const mentionsForNotify = mentions.filter(
         (m) => m.toLowerCase() !== actor.email.toLowerCase(),
       );
-      const target = comments.find((c) => c.id === payload.commentId);
       const next = comments.map((c) =>
         c.id === payload.commentId
           ? {
@@ -260,6 +319,7 @@ function applyAction(
                   created: now,
                   body: text,
                   mentions,
+                  ...assignment,
                 },
               ],
             }
@@ -267,9 +327,10 @@ function applyAction(
       );
       return {
         next,
-        fired: mentionsForNotify.length && target
+        fired: mentionsForNotify.length || assigneeForNotify
           ? {
               mentions: mentionsForNotify,
+              assignee: assigneeForNotify,
               commentId: target.id,
               body: text,
               quote: target.anchor.quote,
@@ -435,6 +496,11 @@ function applyAction(
       return { next };
     }
   }
+}
+
+/** Nobody is notified about what they did themselves. */
+function notifiable(assignee: string | undefined, actorEmail: string): string | undefined {
+  return assignee && assignee !== actorEmail.toLowerCase() ? assignee : undefined;
 }
 
 function toggleReaction(
