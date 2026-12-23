@@ -1,6 +1,6 @@
-# Shared context starter
+# Multiplayer OS
 
-A repo that gives a team one shared memory and a set of skills that run on it. Plain files that people and AI agents both read and write.
+The shared context starter: a repo that gives a team one shared memory and a set of skills that run on it. Plain files that people and AI agents both read and write.
 
 You start it once. After that it keeps itself: every session saves what it made, fixes what it finds out of step, and asks one question when it needs something only a person knows. Nobody on the team is the librarian.
 

@@ -1,9 +1,9 @@
-# The Slack app that sends Team OS notifications. Nothing to code.
+# The Slack app that sends Multiplayer OS notifications. Nothing to code.
 # 1. Open https://api.slack.com/apps, choose Create New App, then From a manifest.
 # 2. Pick your workspace, paste this whole file, create the app, and install it.
 # 3. Copy the Bot User OAuth Token (xoxb-...) from OAuth & Permissions into SLACK_BOT_TOKEN.
 display_information:
-  name: Team OS
+  name: Multiplayer OS
   description: Tells you when someone mentions you, assigns you a thread, or replies in one you're in.
 features:
   app_home:
@@ -11,7 +11,7 @@ features:
     messages_tab_enabled: true
     messages_tab_read_only_enabled: true
   bot_user:
-    display_name: Team OS
+    display_name: Multiplayer OS
     always_online: false
 oauth_config:
   scopes:

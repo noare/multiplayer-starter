@@ -1,4 +1,4 @@
-# Team OS app
+# Multiplayer OS app
 
 A site for a team's shared context. It is the second layer of this starter, and the recommended way for a team to work on it together: the repo gives your team plain files that people and agents both work from, and this app gives everyone a place to read them, discuss them and see where things stand, without touching git.
 
@@ -125,7 +125,7 @@ People are matched by email. If someone's Slack address differs from the one in 
 **Email**
 
 1. Create an account at [resend.com](https://resend.com) and verify a domain you send from.
-2. Set `RESEND_API_KEY`, and `EMAIL_FROM` to an address on that domain, for example `Team OS <team-os@yourcompany.com>`.
+2. Set `RESEND_API_KEY`, and `EMAIL_FROM` to an address on that domain, for example `Multiplayer OS <multiplayer-os@yourcompany.com>`.
 
 Only people in `team.yaml` or on your `ALLOWED_EMAIL_DOMAIN` are emailed, because the message quotes the document.
 

@@ -9,7 +9,7 @@ The app is the second layer of this starter, recommended for any team of more th
 ---
 
 ```
-Set up the Team OS app for this repo, behind our company sign-in. Work through
+Set up the Multiplayer OS app for this repo, behind our company sign-in. Work through
 the steps in order. Stop and ask me whenever a step needs a decision, an account
 I have to create, or a secret. Never ask me to paste a secret into this chat:
 tell me the exact name of the setting and where to enter it myself.

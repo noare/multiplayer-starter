@@ -1,6 +1,6 @@
 # Larkspur: sample shared context
 
-Sample content for the Team OS app. Larkspur is a fictional company and every person and customer here is invented. It follows the folder layout of the shared context starter, so what you see here is what the app looks like on a real team's repo.
+Sample content for the Multiplayer OS app. Larkspur is a fictional company and every person and customer here is invented. It follows the folder layout of the shared context starter, so what you see here is what the app looks like on a real team's repo.
 
 | Folder | What is inside |
 |---|---|

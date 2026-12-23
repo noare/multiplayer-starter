@@ -13,7 +13,7 @@ writeFileSync(
 );
 Object.assign(process.env, {
   CONTENT_DIR: dir, GITHUB_TOKEN: '', GITLAB_TOKEN: '', ALLOWED_EMAIL_DOMAIN: 'example.com',
-  SLACK_BOT_TOKEN: 'test', SLACK_DEFAULT_CHANNEL: 'C_SHARED', RESEND_API_KEY: 'test', EMAIL_FROM: 'Team OS <os@example.com>',
+  SLACK_BOT_TOKEN: 'test', SLACK_DEFAULT_CHANNEL: 'C_SHARED', RESEND_API_KEY: 'test', EMAIL_FROM: 'Multiplayer OS <os@example.com>',
 });
 
 type Sent = { via: 'slack' | 'email'; to: string; body: Record<string, any> };

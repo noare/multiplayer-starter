@@ -1,4 +1,4 @@
-# Team OS app: map for agents
+# Multiplayer OS app: map for agents
 
 A Next.js 14 app (TypeScript, Tailwind) that renders a team's shared-context repo: documents, discussion threads, a daily digest and project status pages. It holds no content of its own and has no database. `README.md` is the guide for people; read it first.
 

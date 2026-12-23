@@ -172,7 +172,7 @@ export type TeamOsConfig = {
 
 const config: TeamOsConfig = {
   brand: {
-    name: 'Larkspur Team OS',
+    name: 'Larkspur OS',
     tagline: 'What the Larkspur team knows, decides and is working on',
     productName: 'Larkspur',
     companyName: 'Larkspur',
@@ -187,8 +187,8 @@ const config: TeamOsConfig = {
   },
 
   bot: {
-    name: 'Team OS',
-    email: 'team-os@larkspur.example',
+    name: 'Multiplayer OS',
+    email: 'multiplayer-os@larkspur.example',
   },
 
   git: {
