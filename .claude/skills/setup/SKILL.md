@@ -25,6 +25,18 @@ This repo is only worth having if the whole team works from it. So setup never t
 
 Say in one line which mode you are in and why.
 
+## How it should feel
+
+Setup is the team's first hour with this repo. It should be quick, and it should give something back before it asks for more.
+
+- **Say where we are.** Open every step with one line: the step, what they will have at the end, how long, who is needed. For example: "Step 4 of 11, about 15 minutes, Sam and me: by the end you have a GIF of your own product."
+- **One thing at a time.** One batch of questions or one action, then stop. Never paste the plan or a list of upcoming steps at people.
+- **Do it yourself when you can.** Ask a person only for what needs their knowledge, their account or their yes. Give the exact click or command, and say what they should see when it worked.
+- **Give something back early.** After each interview, tell the person the one job of theirs this repo will take on first, and why. In solo mode, offer to do a small piece of it now, from the example they pasted: a draft of the message they write most often.
+- **Show results, not status.** When a step works, open the thing it made: the reply, the GIF, the page. Say what is now possible that was not before, in one sentence. No applause.
+- **When something fails,** say what happened in plain words and what you are trying next. If it needs someone who is not here, write them the message, mark the step blocked and move to one that is not.
+- **Make stopping easy.** At every natural pause, say what is saved and that `/setup` carries on from here.
+
 How to interview: batches of three or four questions, rough or dictated answers are fine, reflect back in two lines, move on. Never ask for something you can read yourself. Address people by name.
 
 **When someone does not know:** write "not known" with the name of who would know, add it to the plan's open questions, and move on. Never stop the interview for a missing answer.
@@ -32,6 +44,8 @@ How to interview: batches of three or four questions, rough or dictated answers 
 **When what a person says and what a document says disagree** (a feature status, a price, a decision): record what the person said, quote the document, list it under Differences with an owner. Do not pick, and do not use the disputed fact in anything customer-facing until the owner settles it.
 
 ## Kickoff (5 minutes, whoever starts)
+
+Open with three lines and no more: what this will be (one place the team and its agents both work from), what the next hour holds (a short interview each, one plan, one real thing made), and that nobody has to prepare anything.
 
 Only what is needed for others to join:
 - Company name, what it does in two sentences, for whom.
@@ -158,7 +172,7 @@ Create the folder for the most active customer from `customers/_template/`. One 
 Run the `curriculum` skill. It interviews the owner about what a new person has to be able to do, maps the answers onto what is now in the repo, and lists what the team knows and has not written down. Do this after the import, not before: it needs real content to point at. Then have **one person who is not the owner** take one working-here module with `/onboard`. If they can run a skill on their own work at the end of it, the repo is ready for the rest of the team.
 
 ### 9. The app (optional; the owner, with whoever deploys web apps)
-The repo ships a site in `app/`: the documents in a browser with comments, a daily digest and project status pages, behind the company sign-in. Ask one question: **"Do you want the app now, later, or not at all?"** Say what it gives in two lines and what it costs: someone who can deploy a web app, an hour, and an administrator for the sign-in.
+The repo ships a site in `app/`: the documents in a browser with comments, tasks and an inbox, a daily digest and project status pages, behind the company sign-in, with Slack or email notifications that need no code. **Show it before you ask:** offer to start it here (`cd app && npm install && npm run dev`, a couple of minutes, nothing to configure) so they see their own documents in it. Then one question: **"Do you want the app now, later, or not at all?"** Say what it gives in two lines and what it costs: someone who can deploy a web app, an hour, an administrator for the sign-in, and a paid host plan in most cases (see step 6 of `plans/app-setup.md`).
 - **Now:** follow `plans/app-setup.md` from its step 1. It keeps its own checks; mark this step `done` only when its "prove the gate" step has passed.
 - **Later:** mark the step `later` with what would make it worth it (usually: people who do not work in a coding agent need a way in). Mention that `cd app && npm install && npm run dev` shows it on their own files with nothing to set up.
 - **Not at all:** mark it `skipped`. Offer to delete the `app/` folder and `team.yaml`; delete only on a yes.

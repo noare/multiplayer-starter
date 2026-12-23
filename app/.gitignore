@@ -1,4 +1,6 @@
 node_modules
+# Digests you write while trying the sample. The ones that ship with it are already tracked.
+sample/daily/*
 .next/
 .vercel/
 out/

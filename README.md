@@ -11,25 +11,28 @@ By Noa Reikhav. Inspired by Hannah Stulberg's Team OS. MIT licensed, all of it: 
 | Layer | What it is | What it takes |
 |---|---|---|
 | **1. The shared context** | Plain files and the skills that run on them. No server, nothing to deploy. Everything on this page | An hour for the first sitting, in the coding agent you already use |
-| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, gets a daily digest of what changed, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. The code is in [`app/`](app/README.md) |
+| **2. The app** (optional) | A site on top of this repo, behind your company sign-in. Everyone reads and edits the documents in a browser, comments on them, hands each other tasks, hears about it in Slack or by email, gets a daily digest of what mattered, and sees where each project stands. Comment threads are kept in the files, resolved ones included, so agents read the discussion too | Someone who can deploy a web app, and an hour. The code is in [`app/`](app/README.md) |
 
 Both layers are in this one repo. Start with layer 1. It is complete without the app, and `/setup` asks once whether you want the app now, later or not at all. Add the app when the people who do not live in a coding agent need a way in, or when you want two things that only exist with it: discussion kept as context, and status that writes itself.
 
-See the app running on a fictional company: [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai`. To try it on your own machine: `cd app && npm install && npm run dev`. To put it in front of the team behind your company sign-in, open this folder in your agent and say "set up the app"; the prompt is in `plans/app-setup.md`.
+## Try it before you set anything up
 
-## The idea in three lines
+Pick one. None of them needs an account, a key or a decision.
+
+| You have | Do this | You get |
+|---|---|---|
+| **One minute** | Open [noareikhav.com/multiplayer-demo](https://www.noareikhav.com/multiplayer-demo), passcode `multiplayerai` | The app, full of a fictional company's work. Click anything |
+| **Five minutes** | `git clone https://github.com/noare/multiplayer-starter && cd multiplayer-starter/app && npm install && npm run dev`, then open http://localhost:3000. Needs Node 20+ | The same app on your machine with a small sample company. A task is already waiting in your inbox. [Things to try](app/README.md#things-to-try) |
+| **Ten minutes** | Put this folder next to your app's frontend repo (same parent folder), open it in your agent and type `/product-gif quick` | A looping GIF and an MP4 of a flow in your own product, in your real colors and components. Needs Node 22+, Google Chrome and ffmpeg; it tells you the one command to run if something is missing |
+
+Then get your own copy and run `/setup`.
+
+## The idea in four lines
 
 1. **One shared context.** What the team knows about the company, the product and each customer lives in one place, in plain files, with an index in every folder so an agent can find things without reading everything.
 2. **Skills sit on top of it.** A skill is a recurring job written down once (reply to a customer, capture a call, make a product GIF). Anyone runs it and gets the same shape of output, because it reads the same context.
 3. **Every use feeds it back.** Captures and corrections are written back to the repo, saved and shared without anyone remembering to, so the tenth reply is better than the first.
 4. **People are brought in, not handed a link.** Everyone is interviewed about their own work at the start, and a tutor teaches each person the company and the skills from the live repo. This is the difference between a repo someone forked and a repo a team works from.
-
-## Just want to see it work? A product GIF in ten minutes
-
-1. Put this folder next to your app's frontend repo (same parent folder).
-2. Open this folder in your agent and type: `/product-gif quick` (or "make a quick GIF of the sign-up flow").
-
-It checks what is installed, finds your app repo, reads your real colors and components, offers three flows, and builds a looping GIF and an MP4. Needs Node 22+, Google Chrome and ffmpeg; it tells you the one command to run if something is missing.
 
 ## Get your own copy
 
@@ -50,21 +53,23 @@ Open this folder in your coding agent and run the setup skill:
 | Codex | `$setup` |
 | Grok Build | `/setup` |
 
-Or say "get us started" in any of them. Skill names below are written `/name`; in Codex read that as `$name`.
+Or say "get us started" in any of them. **What to bring:** the people who will use it, an hour, and one message each that you were proud to have sent. Nothing to prepare or read first. Skill names below are written `/name`; in Codex read that as `$name`.
 
-`/setup` is a team interview, not a form one person fills in. It interviews each teammate about their own work (round the room on one screen, or each person on their own machine), keeps every answer under that person's name in `team/people/`, and merges them into one plan that opens with where the team agrees, where it differs, and who depends on whom. Anyone who joins later types `/setup` and gets the same interview. Then it works through the plan with you:
+`/setup` is a team interview, not a form one person fills in. It interviews each teammate about their own work (round the room on one screen, or each person on their own machine), keeps every answer under that person's name in `team/people/`, and merges them into one plan that opens with where the team agrees, where it differs, and who depends on whom. Anyone who joins later types `/setup` and gets the same interview. Then it works through the plan with you, one step at a time, and always says where you are and what is next:
 
 1. **Host the repo** next to your app repos (GitHub or GitLab).
-2. **Connect your systems** one by one, each person signing in as themselves.
-3. **Link the app repos**, so product GIFs and videos are built from your real UI.
-4. **Load voice, style guides and examples.**
-5. **Bring in your existing documentation** (`/context-import`): a planning agent designs the structure, a cheaper agent does the importing, and you get a one-page guide to working with the result.
-6. **Prove it** with one real customer reply and one real product GIF.
-7. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
-8. **The app, if you want it.** One question: now, later or not at all. "Now" runs it on your files and puts it behind your company sign-in.
-9. **Keep it cheap to run.** A report of what the repo costs an agent to work in, and the two guards that keep that down as it grows.
+2. **Join.** Each person opens it on their own machine, and sees one small change of theirs saved and shared.
+3. **Connect your systems**, the two or three the first job needs, each person signing in as themselves.
+4. **Link the app repos**, so product GIFs and videos are built from your real UI.
+5. **Load voice, style guides and examples.**
+6. **Bring in your existing documentation** (`/context-import`): a planning agent designs the structure, a cheaper agent does the importing, and you get a one-page guide to working with the result.
+7. **Prove it** on a real customer message, twice. The second person's draft already knows what the first one corrected.
+8. **Build the onboarding curriculum** (`/curriculum`): an interview with the owner and the most recent joiner about what a new person has to be able to do, mapped onto what is now in the repo. It also lists what the team knows and has not written down.
+9. **The app, if you want it.** One question: now, later or not at all. "Now" runs it on your files, puts it behind your company sign-in, and turns on Slack or email notifications if you want them.
+10. **Keep it cheap to run.** A report of what the repo costs an agent to work in, and the two guards that keep that down as it grows.
+11. **Close.** What works, what is left, and who has it.
 
-The first sitting (interviews, the merged plan and one proof) takes about an hour. Hosting, connections and the documentation import take a few more hours spread over the following days, some of it needing whoever administers each system. The plan lives in `plans/setup-plan.md` and `/setup` picks up where it stopped.
+The first sitting (interviews, the merged plan and one proof) takes about an hour. Hosting, connections and the documentation import take a few more hours spread over the following days, some of it needing whoever administers each system. Stop whenever you like: the plan lives in `plans/setup-plan.md` and `/setup` picks up where it stopped.
 
 ## After setup: how it stays alive
 
@@ -93,8 +98,8 @@ The first sitting (interviews, the merged plan and one proof) takes about an hou
 | `team/` | People, systems, deliverables, the onboarding curriculum, written-down processes, the learning log |
 | `plans/` | The setup plan, the context architecture, the import log, and the prompt that sets up the app (`app-setup.md`) |
 | `ideas/` | A bank of things already built on a repo like this (telemetry dashboard, prompt library and more), each with the signal that says it is time. The agent suggests one when it sees the need |
-| `app/` | The optional site: documents with comments, a daily digest, project status pages. Code only; it reads the folders above. Delete the folder if you will never use it |
-| `team.yaml` | The roster the app reads for @-mentions. Empty until you set up the app |
+| `app/` | The optional site: documents with comments and tasks, an inbox, a daily digest, project status pages, and Slack or email notifications you switch on without code. Code only; it reads the folders above. Delete the folder if you will never use it |
+| `team.yaml` | The roster the app reads for @-mentions, tasks and notifications. Empty until you set up the app |
 | `.claude/skills/` | Getting started: `setup`, `context-import`, `curriculum`, `onboard`. The work: `call-capture`, `user-1on1`, `client-update`, `client-reply`, `product-gif`. Keeping it alive: `tend`, `improve` |
 | `.claude/agents/` | `context-architect` (plans the structure), `content-importer` (does the volume on a cheap model) |
 
@@ -119,5 +124,5 @@ Do the job once with Claude, by hand, until the result is right. Then say: "turn
 ## Requirements
 
 - Claude Code, Codex or Grok Build. Node 22+ for the save and health scripts.
-- For the app: Node 20+, and for a deployment a host for a Next.js app (Vercel works on its free plan).
+- For the app: Node 20+. To deploy it, a host for a Next.js app. On Vercel that means a paid plan (Pro) for most teams: the free plan does not deploy a private repo that belongs to a GitHub organization or GitLab group, which is where this one should live.
 - For `product-gif`: Node 22+, Google Chrome, and `ffmpeg` (`brew install ffmpeg`).
