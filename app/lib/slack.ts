@@ -2,6 +2,7 @@
  * Slack notification for what happens in a thread: a mention, an assignment,
  * a reply, and closing or reopening it.
  *
+ * Who gets Slack and who gets email is decided in lib/notify.ts.
  * If SLACK_BOT_TOKEN is not configured, notifications silently no-op.
  * That way the comment commit always succeeds even if Slack is down or
  * not yet set up.
@@ -12,6 +13,7 @@
  */
 
 import type { NoticeReason } from './assignment';
+import { REASON_TEXT, prettyPath, threadLink, truncate, type ThreadNotice } from './notice';
 import { cacheSlackIds, findMember, loadTeam, type TeamMember } from './team';
 
 const TOKEN = process.env.SLACK_BOT_TOKEN ?? '';
@@ -42,151 +44,74 @@ async function resolveSlackUserId(email: string): Promise<string | null> {
   }
 }
 
-type NotifyArgs = {
-  /** One entry per person, from `noticesFor`. */
-  notices: { email: string; reason: NoticeReason }[];
-  fromName: string;
-  fromEmail: string;
-  docPath: string;
-  commentId: string;
-  body: string;
-  quote: string;
-  appUrl: string;
-};
-
-export async function notifyThread(args: NotifyArgs): Promise<void> {
-  if (!args.notices.length) return;
-  if (!TOKEN) return;
-
-  const team = await loadTeam();
-  const resolved = await Promise.all(
-    args.notices.map(async (n) => ({ ...(await resolveTarget(n.email, team)), reason: n.reason })),
-  );
-
-  // Send DMs in parallel
+/**
+ * One direct message per person. Returns the emails (lowercase) of the people
+ * Slack accepted a message for, so the caller can reach the rest another way.
+ */
+export async function sendThreadDms(n: ThreadNotice, team: TeamMember[]): Promise<Set<string>> {
+  const reached = new Set<string>();
+  const toCache: { email: string; slackId: string }[] = [];
   await Promise.allSettled(
-    resolved.map(async (target) => {
-      if (!target.channel) return;
-      // The shared channel stands in for someone Slack does not know only when
-      // they are asked for by name. Every reply would be noise there.
-      if (target.isFallback && target.reason !== 'assigned' && target.reason !== 'mentioned') return;
-      await slackPost('chat.postMessage', {
-        channel: target.channel,
-        text: plainText(args, target.name, target.reason),
-        blocks: blocks(args, target.reason),
-        unfurl_links: false,
-      });
+    n.notices.map(async ({ email, reason }) => {
+      const { channel, name, wasLookedUp } = await resolveTarget(email, team);
+      if (!channel) return;
+      const sent = await slackPost('chat.postMessage', message(n, channel, name, reason));
+      if (!sent.ok) return;
+      reached.add(email.toLowerCase());
+      if (wasLookedUp) toCache.push({ email: email.toLowerCase(), slackId: channel });
     }),
   );
-
-  // After sending, persist any newly-resolved Slack IDs back into team.yaml
-  // so the next mention doesn't need to hit the lookup API. Fire-and-forget.
-  const toCache = resolved
-    .filter((r) => r.wasLookedUp && r.channel)
-    .map((r) => ({ email: r.email, slackId: r.channel as string }));
+  // Persist newly-resolved Slack IDs into team.yaml so the next mention doesn't
+  // need the lookup API. Fire-and-forget.
   if (toCache.length) {
-    cacheSlackIds(toCache).catch((err) =>
-      console.error('cacheSlackIds failed:', err),
-    );
+    cacheSlackIds(toCache).catch((err) => console.error('cacheSlackIds failed:', err));
   }
+  return reached;
+}
+
+/** SLACK_DEFAULT_CHANNEL stands in for someone who could not be reached. No-op when it is not set. */
+export async function postThreadToDefaultChannel(
+  n: ThreadNotice,
+  person: { email: string; reason: NoticeReason },
+  team: TeamMember[],
+): Promise<void> {
+  if (!TOKEN || !FALLBACK_CHANNEL) return;
+  const name = findMember(team, person.email)?.name ?? person.email;
+  await slackPost('chat.postMessage', message(n, FALLBACK_CHANNEL, name, person.reason));
 }
 
 type ResolvedTarget = {
+  /** The person's Slack ID, or null when Slack does not know them. */
   channel: string | null;
   name: string;
-  email: string;
   /** True when we just resolved this via Slack API and should write it back */
   wasLookedUp: boolean;
-  /** True when `channel` is the shared default channel, not the person. */
-  isFallback?: boolean;
 };
 
 async function resolveTarget(email: string, team: TeamMember[]): Promise<ResolvedTarget> {
-  const normalized = email.toLowerCase();
-  const member = team.find((m) => m.email === normalized);
+  const member = findMember(team, email);
   const name = member?.name ?? email;
-
-  // 1. Explicit slack ID in team.yaml wins (no write-back needed)
-  if (member?.slack) {
-    return { channel: member.slack, name, email: normalized, wasLookedUp: false };
-  }
-
-  // 2. Try Slack's email lookup — write back if successful AND we know who
-  //    this person is from team.yaml (don't auto-add strangers).
+  // An explicit Slack ID in team.yaml wins.
+  if (member?.slack) return { channel: member.slack, name, wasLookedUp: false };
+  // Only people already in team.yaml are written back (don't auto-add strangers).
   const userId = await resolveSlackUserId(email);
-  if (userId) {
-    return {
-      channel: userId,
-      name,
-      email: normalized,
-      wasLookedUp: Boolean(member),
-    };
-  }
+  return { channel: userId, name, wasLookedUp: Boolean(userId && member) };
+}
 
-  // 3. Fallback to default channel
+function message(n: ThreadNotice, channel: string, name: string, reason: NoticeReason): Record<string, unknown> {
+  const url = threadLink(n);
+  const section = (text: string) => ({ type: 'section', text: { type: 'mrkdwn', text } });
   return {
-    channel: FALLBACK_CHANNEL || null,
-    name,
-    email: normalized,
-    wasLookedUp: false,
-    isFallback: true,
+    channel,
+    text: `${name}, ${n.fromName} ${REASON_TEXT[reason]} on ${n.docPath}: "${truncate(n.body, 140)}" ${url}`,
+    // A plain link, not a button: Slack expects an app with buttons to answer clicks.
+    blocks: [
+      section(`*${n.fromName}* ${REASON_TEXT[reason]} in *<${url}|${prettyPath(n.docPath)}>*`),
+      section(`> _${truncate(n.quote, 160)}_\n\n${truncate(n.body, 2500)}`),
+      section(`<${url}|Open thread>`),
+    ],
+    unfurl_links: false,
   };
-}
-
-const REASON_TEXT: Record<NoticeReason, string> = {
-  assigned: 'assigned you a thread',
-  mentioned: 'mentioned you',
-  replied: "replied in a thread you're in",
-  resolved: "closed a thread you're in",
-  reopened: "reopened a thread you're in",
-};
-
-function plainText(args: NotifyArgs, name: string, reason: NoticeReason): string {
-  const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
-  return `${name}, ${args.fromName} ${REASON_TEXT[reason]} on ${args.docPath}: "${truncate(args.body, 140)}" ${threadUrl}`;
-}
-
-function blocks(args: NotifyArgs, reason: NoticeReason): unknown[] {
-  const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
-  return [
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `*${args.fromName}* ${REASON_TEXT[reason]} in *<${threadUrl}|${prettyPath(args.docPath)}>*`,
-      },
-    },
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `> _${truncate(args.quote, 160)}_\n\n${args.body}`,
-      },
-    },
-    {
-      type: 'actions',
-      elements: [
-        {
-          type: 'button',
-          text: { type: 'plain_text', text: 'Open thread' },
-          url: threadUrl,
-          style: 'primary',
-        },
-      ],
-    },
-  ];
-}
-
-function threadLink(appUrl: string, docPath: string, commentId: string): string {
-  return `${appUrl}/doc/${docPath}#comment-${commentId}`;
-}
-
-function prettyPath(path: string): string {
-  return path.replace(/\.md$/, '').split('/').join(' / ');
-}
-
-function truncate(s: string, n: number): string {
-  return s.length <= n ? s : s.slice(0, n - 1) + '…';
 }
 
 async function slackPost(method: string, payload: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
@@ -198,6 +123,7 @@ async function slackPost(method: string, payload: Record<string, unknown>): Prom
         'Content-Type': 'application/json; charset=utf-8',
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     });
     const data = (await res.json()) as { ok: boolean; error?: string };
     if (!data.ok) {
@@ -219,9 +145,10 @@ export async function sendSlackDm(args: { toEmail: string; text: string; blocks?
   if (!TOKEN) return false;
   const team = await loadTeam();
   const target = await resolveTarget(args.toEmail, team);
-  if (!target.channel) return false;
+  const channel = target.channel ?? (FALLBACK_CHANNEL || null);
+  if (!channel) return false;
   await slackPost('chat.postMessage', {
-    channel: target.channel,
+    channel,
     text: args.text,
     ...(args.blocks ? { blocks: args.blocks } : {}),
     unfurl_links: false,

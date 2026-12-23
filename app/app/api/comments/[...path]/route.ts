@@ -19,7 +19,7 @@ import {
   participants,
   type ThreadEvent,
 } from '@/lib/assignment';
-import { notifyThread } from '@/lib/slack';
+import { notifyThread } from '@/lib/notify';
 import { findMember, loadTeam } from '@/lib/team';
 
 export const dynamic = 'force-dynamic';
@@ -123,7 +123,7 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
   const actorEmail = session.user.email;
   const actorName = session.user.name ?? actorEmail.split('@')[0];
 
-  // Notification metadata captured during transform — we fire Slack after the
+  // Notification metadata captured during transform — we notify people after the
   // commit succeeds so a notification failure never blocks the comment.
   const notifyRef: { current: Fired | null } = { current: null };
   const updatedRef: { current: Comment[] } = { current: [] };
@@ -162,7 +162,8 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
       const proto = req.headers.get('x-forwarded-proto') ?? 'https';
       const host = req.headers.get('host') ?? '';
       const appUrl = process.env.NEXTAUTH_URL ?? `${proto}://${host}`;
-      notifyThread({
+      // Awaited: a serverless host may stop the function as soon as it has answered.
+      await notifyThread({
         notices: noticesFor({ ...n, actor: actorEmail }),
         fromName: actorName,
         fromEmail: actorEmail,
@@ -171,7 +172,7 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
         body: n.body,
         quote: n.quote,
         appUrl,
-      }).catch((e) => console.error('Slack notify failed:', e));
+      });
     }
 
     return NextResponse.json({

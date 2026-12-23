@@ -14,6 +14,7 @@ A Next.js 14 app (TypeScript, Tailwind) that renders a team's shared-context rep
 | `app/api/edit/` | Saving. Merges a save that arrives after someone else's; refuses only when both changed the same or adjacent lines |
 | `lib/auth.ts`, `middleware.ts` | Sign-in (Google or any OIDC provider) and the gate in front of every page |
 | `lib/local-mode.ts` | No-sign-in mode for localhost. Never on in a deployment |
+| `lib/notify.ts` | Sends a thread's notices: Slack first (`lib/slack.ts`), then email (`lib/email.ts`), then the shared channel. Wording in `lib/notice.ts`. Swap the email service in `sendEmail` |
 | `app/api/cron/` | The two scheduled jobs: daily digest and status refresh |
 | `lib/digest-activity.ts`, `lib/digest-collect.ts` | What the daily digest reports. The first decides, from two versions of a document, whether the change is news and which threads moved, and writes the no-model version. The second reads the repo since the last digest |
 | `lib/anthropic.ts` | Optional model client and the digest prompt |

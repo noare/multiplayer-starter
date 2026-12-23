@@ -68,12 +68,20 @@ where it is more specific than this prompt.
    - an account outside our domain is refused.
    If any of the three fails, stop. Do not share the address.
 
-8. Optional connections. Ask whether we want any of these now, and skip the
-   ones I decline: Slack (a direct message when someone is mentioned), Jira
-   (status pages read ticket states), a model key (a written digest, and
-   status that reads Slack).
+8. Notifications. Ask one question: should people hear about mentions, tasks
+   and replies in Slack, by email, both, or only in the app's inbox? For what
+   I choose, walk me through "Turn on notifications" in app/README.md, one
+   screen at a time. There is nothing to code. For Slack, print the contents of
+   app/slack-app-manifest.yaml for me to paste. I enter the settings myself, in
+   app/.env.local and at the host. Then run
+   npm run notify:test -- <my email> in app/, ask me whether the message
+   arrived, and fix what it reports. Redeploy, so the site has the settings.
 
-9. Record it. Add the app to team/systems.md (address, where it is hosted,
+9. Other optional connections. Ask whether we want any of these now, and skip
+   the ones I decline: Jira (status pages read ticket states), a model key (a
+   written digest, and status that reads Slack).
+
+10. Record it. Add the app to team/systems.md (address, where it is hosted,
    who administers the sign-in, which connections are on), add a line to
    company/decisions.md, and tell the team where it is and how to sign in.
 ```
@@ -87,6 +95,8 @@ where it is more specific than this prompt.
 | Permission to create an OAuth client or a single sign-on application | Whoever administers Google Workspace or your identity provider |
 | A fine-grained access token for this repo | Whoever owns the repo on GitHub or GitLab |
 | An account at the host (Vercel or your own) | Engineering, or whoever pays for hosting |
+| For Slack notifications: permission to install an app in the workspace | Whoever administers Slack |
+| For email notifications: a Resend account and a verified sending domain | Whoever manages your domain's DNS |
 
 ## What stays true after
 

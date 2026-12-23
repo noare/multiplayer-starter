@@ -94,8 +94,28 @@ Everything in this table can be left out. The app says less, and nothing breaks.
 | Connection | With it | Without it |
 |---|---|---|
 | **Slack** (`SLACK_BOT_TOKEN`) | A mention, an assignment, or a reply in a thread you're in sends a direct message, and so does closing or reopening it. Status pages read the channels a plan lists. | They show in the inbox only. |
+| **Email** (`RESEND_API_KEY`, `EMAIL_FROM`) | The same notifications by email, for anyone Slack does not reach, or for everyone if you do not use Slack. | Slack or the inbox only. |
 | **Jira** (`JIRA_SITE`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) | Status pages take each item's state from its ticket. | Item states are the ones people set from the menu on the project page. |
 | **A model key** (`ANTHROPIC_API_KEY`) | The digest is written as a short narrative, most important change first. Status pages also read what was said in Slack about each item. | The digest is a plain list of what changed and which threads opened or closed. |
+
+### Turn on notifications
+
+Nothing to code. Slack takes about five minutes; email takes longer only if your domain still has to be verified. Put the settings in your host's environment settings, and in `app/.env.local` if you want to test from your machine.
+
+**Slack**
+1. Open [api.slack.com/apps](https://api.slack.com/apps), choose *Create New App*, then *From a manifest*. Pick your workspace and paste all of [`slack-app-manifest.yaml`](slack-app-manifest.yaml). It sets the name and permissions.
+2. Install the app to your workspace. Some workspaces need an administrator to approve it.
+3. Copy the *Bot User OAuth Token* (it starts with `xoxb-`) from *OAuth & Permissions* and set it as `SLACK_BOT_TOKEN`.
+
+People are matched by email. If someone's Slack address differs from the one in `team.yaml`, add their Slack member ID there as `slack:`.
+
+**Email**
+1. Create an account at [resend.com](https://resend.com) and verify a domain you send from.
+2. Set `RESEND_API_KEY`, and `EMAIL_FROM` to an address on that domain, for example `Team OS <team-os@yourcompany.com>`.
+
+Only people in `team.yaml` or on your `ALLOWED_EMAIL_DOMAIN` are emailed, because the message quotes the document.
+
+**Check it:** `npm run notify:test -- you@yourcompany.com` sends you one real message through each connection and says what to fix if it fails. Then redeploy so the site picks up the settings.
 
 A plain word on status. It writes itself when the app can see where the work happens: today that means Jira for tickets and Slack for conversation, with a model key to read the conversation. Without them, the project page still shows the ranked plan, what is late and what is stuck, from states your team sets by hand. If your team uses another tracker, `lib/command-center/jira.ts` is where to start.
 
@@ -135,7 +155,7 @@ Nothing is kept anywhere else. There is no database. Agents read this block befo
 - **Assign** a thread to make it one person's task. Mention them, tick "Assign to", and post. In a thread that is already open you can also pick anyone who has written in it, or yourself. It stays at the top of their inbox, even after they reply, until someone marks it done or reassigns it.
 - Whoever was assigned last has it. Deleting the message that assigned it hands it back to the person before.
 - **Follow** happens by itself. Once you have written in a thread, been mentioned in it or been given it, you hear about every new message, and when it is closed or reopened. Replies to what you wrote show in your inbox until you answer or react; threads someone else closed are listed there for a week.
-- With Slack connected, each of these sends one direct message. You are never notified about your own actions.
+- With Slack or email connected, each of these sends you one message, never both. You are never notified about your own actions.
 
 In the file, an assignment is `assignee` and `assigneeName` on the message that made it.
 
