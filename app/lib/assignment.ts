@@ -51,6 +51,44 @@ export function participants(comment: Comment): { email: string; name?: string }
   return Array.from(seen.values());
 }
 
+/** Everyone a thread concerns, lowercase: who wrote in it, who was mentioned, who has it now. */
+export function involved(comment: Comment): string[] {
+  const out = new Set<string>();
+  for (const m of [comment, ...(comment.thread ?? [])]) {
+    out.add(m.author.toLowerCase());
+    for (const e of m.mentions ?? []) out.add(e.toLowerCase());
+  }
+  const current = currentAssignment(comment);
+  if (current) out.add(current.email.toLowerCase());
+  return Array.from(out);
+}
+
+export type ThreadEvent = 'message' | 'resolved' | 'reopened';
+export type NoticeReason = 'assigned' | 'mentioned' | 'replied' | 'resolved' | 'reopened';
+
+/**
+ * Who hears about something that happened in a thread, and why. Each person is
+ * told once, for the strongest reason, and nobody is told about their own action.
+ */
+export function noticesFor(args: {
+  event: ThreadEvent;
+  actor: string;
+  assignee?: string;
+  mentions?: string[];
+  /** People already in the thread. Leave empty when only the new names matter, as for an edit. */
+  others?: string[];
+}): { email: string; reason: NoticeReason }[] {
+  const reasons = new Map<string, NoticeReason>();
+  const add = (email: string, reason: NoticeReason) => {
+    const key = email.toLowerCase();
+    if (key !== args.actor.toLowerCase() && !reasons.has(key)) reasons.set(key, reason);
+  };
+  if (args.assignee) add(args.assignee, 'assigned');
+  for (const e of args.mentions ?? []) add(e, 'mentioned');
+  for (const e of args.others ?? []) add(e, args.event === 'message' ? 'replied' : args.event);
+  return Array.from(reasons, ([email, reason]) => ({ email, reason }));
+}
+
 /** Text of a message that only assigns. Written out so the file reads on its own. */
 export function assignmentText(email: string): string {
   return `Assigned to @${email}`;

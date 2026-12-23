@@ -177,6 +177,34 @@ async function listCommitsSince(sinceIso: string): Promise<Commit[]> {
   return all;
 }
 
+async function listCommitsAfter(sha: string): Promise<Commit[]> {
+  const all: Commit[] = [];
+  for (let page = 1; page < 20; page++) {
+    const url = api(`/repository/commits?ref_name=${encodeURIComponent(`${sha}..${BRANCH}`)}&per_page=100&page=${page}`);
+    const res = await gitlabFetch(url, { headers: headers(), cache: 'no-store' });
+    if (!res.ok) throw new Error(`GitLab commits fetch failed: ${res.status} ${await res.text()}`);
+    const batch = (await res.json()) as Commit[];
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
+}
+
+async function commitBefore(iso: string): Promise<string | null> {
+  const url = api(`/repository/commits?ref_name=${encodeURIComponent(BRANCH)}&until=${encodeURIComponent(iso)}&per_page=1`);
+  const res = await gitlabFetch(url, { headers: headers(), cache: 'no-store' });
+  if (!res.ok) throw new Error(`GitLab commits fetch failed: ${res.status} ${await res.text()}`);
+  return ((await res.json()) as Commit[])[0]?.id ?? null;
+}
+
+async function readFileAt(path: string, sha: string): Promise<string | null> {
+  const url = api(`/repository/files/${encodeURIComponent(path)}/raw?ref=${encodeURIComponent(sha)}`);
+  const res = await gitlabFetch(url, { headers: headers(), cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitLab file fetch failed: ${res.status} ${await res.text()}`);
+  return res.text();
+}
+
 async function getCommitDiff(commitId: string): Promise<CommitDiff[]> {
   const url = api(`/repository/commits/${commitId}/diff`);
   const res = await gitlabFetch(url, { headers: headers(), cache: 'no-store' });
@@ -337,6 +365,9 @@ const remote: GitProvider = {
   readFileTextCached,
   readAllMarkdown,
   listCommitsSince,
+  listCommitsAfter,
+  commitBefore,
+  readFileAt,
   getCommitDiff,
   commitFile,
   mutateFile: (args: MutateFileArgs) => mutateFileWith(remote, args),

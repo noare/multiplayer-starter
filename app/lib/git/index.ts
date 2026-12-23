@@ -49,6 +49,9 @@ export const readFileTextCached = (path: string, revalidateSeconds?: number): Re
 export const readAllMarkdown = async (): ReturnType<GitProvider['readAllMarkdown']> =>
   new Map([...(await provider.readAllMarkdown())].filter(([path]) => !hidden(path)));
 export const listCommitsSince = (sinceIso: string): ReturnType<GitProvider['listCommitsSince']> => provider.listCommitsSince(sinceIso);
+export const listCommitsAfter = (sha: string): ReturnType<GitProvider['listCommitsAfter']> => provider.listCommitsAfter(sha);
+export const commitBefore = (iso: string): ReturnType<GitProvider['commitBefore']> => provider.commitBefore(iso);
+export const readFileAt = (path: string, sha: string): ReturnType<GitProvider['readFileAt']> => provider.readFileAt(guard(path), sha);
 export const getCommitDiff = (commitId: string): ReturnType<GitProvider['getCommitDiff']> => provider.getCommitDiff(commitId);
 export const commitFile = (args: CommitFileArgs): ReturnType<GitProvider['commitFile']> => provider.commitFile({ ...args, path: guard(args.path) });
 export const mutateFile = (args: MutateFileArgs): ReturnType<GitProvider['mutateFile']> => provider.mutateFile({ ...args, path: guard(args.path) });

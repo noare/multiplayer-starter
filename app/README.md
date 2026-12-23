@@ -12,7 +12,7 @@ By Noa Reikhav. MIT licensed. Take it, bend it, make it yours.
 |---|---|
 | **Documents** | Every markdown file in your team's repo, in a sidebar, readable and editable in the browser. Each save is a commit with the editor's name on it. Search across all of it. |
 | **Discussion that stays** | Highlight a sentence and comment on it, the way you would in Google Docs. @-mention a teammate and it lands in their inbox. Resolving a thread closes it without deleting it: the thread stays in the file, so the next person, or the next agent, gets the reasoning as well as the result. |
-| **A daily digest** | Every morning the home page says what changed yesterday and which discussions opened or closed. Nobody writes it. |
+| **A daily digest** | Every morning the home page says what mattered yesterday: new documents, real changes to existing ones, and discussions that moved or were settled. It does not matter whether a person edited on the site or an agent edited the file. Formatting and small tweaks are left out. Nobody writes it. |
 | **Project status that writes itself** | One page per project. People write and rank the plan. The state of each item is worked out from your tracker and your team's chat, with the evidence linked. If the page is wrong, you fix the source, never the page. |
 | **Two more ways to show a document** | A document can have a visual page (an HTML file next to it, served as it is), and the customer data map has its own filterable view. |
 
@@ -93,7 +93,7 @@ Everything in this table can be left out. The app says less, and nothing breaks.
 
 | Connection | With it | Without it |
 |---|---|---|
-| **Slack** (`SLACK_BOT_TOKEN`) | An @-mention or an assignment sends a direct message. Status pages read the channels a plan lists. | Both show in the inbox only. |
+| **Slack** (`SLACK_BOT_TOKEN`) | A mention, an assignment, or a reply in a thread you're in sends a direct message, and so does closing or reopening it. Status pages read the channels a plan lists. | They show in the inbox only. |
 | **Jira** (`JIRA_SITE`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) | Status pages take each item's state from its ticket. | Item states are the ones people set from the menu on the project page. |
 | **A model key** (`ANTHROPIC_API_KEY`) | The digest is written as a short narrative, most important change first. Status pages also read what was said in Slack about each item. | The digest is a plain list of what changed and which threads opened or closed. |
 
@@ -134,7 +134,8 @@ Nothing is kept anywhere else. There is no database. Agents read this block befo
 - **Mention** someone with `@` and the thread appears in their inbox. It moves to "Handled" when they reply or react, and comes back if someone adds to it.
 - **Assign** a thread to make it one person's task. Mention them, tick "Assign to", and post. In a thread that is already open you can also pick anyone who has written in it, or yourself. It stays at the top of their inbox, even after they reply, until someone marks it done or reassigns it.
 - Whoever was assigned last has it. Deleting the message that assigned it hands it back to the person before.
-- With Slack connected, both send a direct message. You are never notified about your own actions.
+- **Follow** happens by itself. Once you have written in a thread, been mentioned in it or been given it, you hear about every new message, and when it is closed or reopened. Replies to what you wrote show in your inbox until you answer or react; threads someone else closed are listed there for a week.
+- With Slack connected, each of these sends one direct message. You are never notified about your own actions.
 
 In the file, an assignment is `assignee` and `assigneeName` on the message that made it.
 

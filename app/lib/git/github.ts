@@ -243,6 +243,34 @@ async function listCommitsSince(sinceIso: string): Promise<Commit[]> {
   return all;
 }
 
+async function listCommitsAfter(sha: string): Promise<Commit[]> {
+  const all: Commit[] = [];
+  for (let page = 1; page < 20; page++) {
+    const url = api(`/compare/${encodeURIComponent(sha)}...${encodeURIComponent(BRANCH)}?per_page=100&page=${page}`);
+    const res = await githubFetch(url, { headers: headers(), cache: 'no-store' });
+    if (!res.ok) throw new Error(`GitHub compare failed: ${res.status} ${await res.text()}`);
+    const batch = ((await res.json()) as { commits?: CommitResponse[] }).commits ?? [];
+    all.push(...batch.map(toCommit));
+    if (batch.length < 100) break;
+  }
+  return all.reverse(); // compare lists oldest first; every other listing is newest first
+}
+
+async function commitBefore(iso: string): Promise<string | null> {
+  const url = api(`/commits?sha=${encodeURIComponent(BRANCH)}&until=${encodeURIComponent(iso)}&per_page=1`);
+  const res = await githubFetch(url, { headers: headers(), cache: 'no-store' });
+  if (!res.ok) throw new Error(`GitHub commits fetch failed: ${res.status} ${await res.text()}`);
+  return ((await res.json()) as CommitResponse[])[0]?.sha ?? null;
+}
+
+async function readFileAt(path: string, sha: string): Promise<string | null> {
+  const url = api(`/contents/${encodePath(path)}?ref=${encodeURIComponent(sha)}`);
+  const res = await githubFetch(url, { headers: headers('application/vnd.github.raw+json'), cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub file fetch failed: ${res.status} ${await res.text()}`);
+  return res.text();
+}
+
 type CommitFile = {
   filename: string;
   previous_filename?: string;
@@ -427,6 +455,9 @@ const remote: GitProvider = {
   readFileTextCached,
   readAllMarkdown,
   listCommitsSince,
+  listCommitsAfter,
+  commitBefore,
+  readFileAt,
   getCommitDiff,
   commitFile,
   mutateFile: (args: MutateFileArgs) => mutateFileWith(remote, args),

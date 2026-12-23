@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown, ChevronRight, Inbox, MessageSquare, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 import { formatDistanceToNow } from 'date-fns';
-import { needsAttention, statusOf, type InboxItem } from '@/lib/inbox';
+import { headline, needsAttention, statusOf, type InboxItem } from '@/lib/inbox';
 import { renderWithMentions } from './comment-sidebar';
 
 export function InboxView() {
@@ -27,15 +27,19 @@ export function InboxView() {
     };
   }, []);
 
-  const { assigned, waiting, handled } = useMemo(() => {
+  const { assigned, waiting, replies, closed, handled } = useMemo(() => {
     const all = items ?? [];
     return {
-      assigned: all.filter((it) => it.assignment),
-      waiting: all.filter((it) => !it.assignment && needsAttention(it)),
-      handled: all.filter((it) => !needsAttention(it)),
+      assigned: all.filter((it) => !it.closed && it.assignment),
+      waiting: all.filter((it) => needsAttention(it) && !it.assignment && it.mentions.length > 0),
+      replies: all.filter((it) => needsAttention(it) && !it.assignment && it.mentions.length === 0),
+      closed: all
+        .filter((it) => it.closed)
+        .sort((a, b) => b.closed!.at.localeCompare(a.closed!.at)),
+      handled: all.filter((it) => !it.closed && !needsAttention(it)),
     };
   }, [items]);
-  const nothingOpen = assigned.length === 0 && waiting.length === 0;
+  const nothingOpen = assigned.length === 0 && waiting.length === 0 && replies.length === 0;
 
   return (
     <div className="max-w-3xl py-6">
@@ -45,8 +49,8 @@ export function InboxView() {
       </header>
       <p className="text-sm text-ink-600 mb-8">
         Threads assigned to you stay here until they are marked done. Threads that
-        mention you move to <em>Handled</em> once you reply or react, and come back
-        if anyone adds to them.
+        mention you, or that you wrote in, move to <em>Handled</em> once you reply
+        or react, and come back if anyone adds to them.
       </p>
 
       {error && <p className="text-sm text-ink-500">Couldn't load your inbox: {error}</p>}
@@ -54,10 +58,11 @@ export function InboxView() {
 
       {items && (
         <>
-          {nothingOpen && handled.length === 0 && (
+          {nothingOpen && handled.length === 0 && closed.length === 0 && (
             <div className="rounded-xl border border-dashed border-ink-200 p-8 text-center text-ink-500 text-sm">
               <MessageSquare className="h-5 w-5 mx-auto mb-2 opacity-50" />
-              Nothing here. You'll see threads that are assigned to you or mention you.
+              Nothing here. You'll see threads that are assigned to you or mention you, and replies to
+              what you wrote.
             </div>
           )}
 
@@ -83,12 +88,34 @@ export function InboxView() {
             </section>
           )}
 
+          {replies.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader label="Replies in your threads" count={replies.length} accent />
+              <ul className="space-y-3">
+                {replies.map((it) => (
+                  <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} />
+                ))}
+              </ul>
+            </section>
+          )}
+
           {nothingOpen && handled.length > 0 && (
             <div className="rounded-xl border border-dashed border-ink-200 p-6 text-center text-ink-500 text-sm mb-10">
               <Sparkles className="h-5 w-5 mx-auto mb-2 opacity-60 text-accent-ink" />
               You're all caught up. {handled.length} handled thread
               {handled.length === 1 ? '' : 's'} below.
             </div>
+          )}
+
+          {closed.length > 0 && (
+            <section className="mb-10">
+              <SectionHeader label="Recently closed" count={closed.length} />
+              <ul className="space-y-3">
+                {closed.map((it) => (
+                  <InboxItemCard key={`${it.docPath}-${it.commentId}`} item={it} dimmed />
+                ))}
+              </ul>
+            </section>
           )}
 
           {handled.length > 0 && (
@@ -148,8 +175,10 @@ function SectionHeader({
 
 function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) {
   const status = statusOf(item);
-  // Show the message that made it my turn: the assignment, else the newest mention.
-  const mention = item.assignment ?? item.mentions[0];
+  const shown = headline(item);
+  // A closed thread is about who closed it, not about its last message.
+  const who = item.closed?.by ?? shown?.authorName ?? shown?.author ?? item.threadAuthorName ?? item.threadAuthor;
+  const when = item.closed?.at ?? shown?.created ?? item.latestActivityAt;
 
   return (
     <li
@@ -161,21 +190,21 @@ function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) 
       )}
     >
       <div className="flex items-start gap-3">
-        <Avatar name={mention.authorName ?? mention.author} />
+        <Avatar name={who} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5 flex-wrap">
             <span className="text-sm font-semibold text-ink-900">
-              {mention.authorName ?? mention.author}
+              {who}
             </span>
             <span className="text-[11px] text-ink-400">
-              {timeAgo(mention.created)}
+              {timeAgo(when)}
             </span>
-            {mention.isReply && (
+            {shown?.isReply && (
               <span className="text-[10px] uppercase tracking-wider font-medium text-ink-500 bg-ink-100 px-1.5 py-0.5 rounded">
                 reply
               </span>
             )}
-            {status === 'resurfaced' && (
+            {status === 'resurfaced' && !item.closed && (
               <span className="text-[10px] uppercase tracking-wider font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
                 new activity
               </span>
@@ -187,7 +216,7 @@ function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) 
             )}
           </div>
           <p className="text-sm text-ink-800 whitespace-pre-wrap mb-3">
-            {renderWithMentions(mention.body)}
+            {shown ? renderWithMentions(shown.body) : 'Closed this thread'}
           </p>
           <div className="text-xs text-ink-500 flex items-center gap-2 mb-2">
             <span className="truncate">on</span>
@@ -208,7 +237,7 @@ function InboxItemCard({ item, dimmed }: { item: InboxItem; dimmed?: boolean }) 
             >
               Open thread <ArrowRight className="h-3 w-3" />
             </Link>
-            {status === 'handled' && !item.assignment && item.myLatestEngagementAt && (
+            {status === 'handled' && !item.assignment && !item.closed && item.myLatestEngagementAt && (
               <span className="text-[10px] text-ink-400 italic">
                 You replied {timeAgo(item.myLatestEngagementAt)}
               </span>

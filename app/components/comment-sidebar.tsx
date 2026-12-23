@@ -91,6 +91,14 @@ export function CommentSidebar({
   useEffect(() => {
     if (draftAnchor) setTab('open');
   }, [draftAnchor]);
+  // A link to a closed thread opens the tab it is on, once.
+  const openedHashRef = useRef('');
+  useEffect(() => {
+    const { hash } = window.location;
+    if (hash === openedHashRef.current || !resolvedComments.some((c) => hash === `#comment-${c.id}`)) return;
+    openedHashRef.current = hash;
+    setTab('resolved');
+  }, [resolvedComments]);
   const showingResolved = tab === 'resolved';
 
   // Compute positioned vs orphaned vs draft layout. Resolved threads are a

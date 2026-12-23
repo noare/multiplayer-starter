@@ -12,6 +12,8 @@
 type Entry<T> = { value: T; expiresAt: number };
 
 const store = new Map<string, Entry<unknown>>();
+/** The load in progress per key. Invalidating drops it, so a read that began before a write cannot store the old value after it. */
+const loading = new Map<string, symbol>();
 
 export async function cached<T>(
   key: string,
@@ -22,9 +24,15 @@ export async function cached<T>(
   if (hit && hit.expiresAt > Date.now()) {
     return hit.value as T;
   }
-  const value = await loader();
-  store.set(key, { value, expiresAt: Date.now() + ttlMs });
-  return value;
+  const mine = Symbol(key);
+  loading.set(key, mine);
+  try {
+    const value = await loader();
+    if (loading.get(key) === mine) store.set(key, { value, expiresAt: Date.now() + ttlMs });
+    return value;
+  } finally {
+    if (loading.get(key) === mine) loading.delete(key);
+  }
 }
 
 /** Return the cached value if present and unexpired, without loading. */
@@ -36,10 +44,14 @@ export function peek<T>(key: string): T | undefined {
 
 export function invalidate(key: string): void {
   store.delete(key);
+  loading.delete(key);
 }
 
 export function invalidatePrefix(prefix: string): void {
   for (const k of store.keys()) {
     if (k.startsWith(prefix)) store.delete(k);
+  }
+  for (const k of loading.keys()) {
+    if (k.startsWith(prefix)) loading.delete(k);
   }
 }

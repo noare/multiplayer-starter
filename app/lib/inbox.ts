@@ -1,4 +1,4 @@
-import { currentAssignment } from '@/lib/assignment';
+import { currentAssignment, involved } from '@/lib/assignment';
 import type { Comment } from '@/lib/comments';
 
 type InboxMessage = {
@@ -10,8 +10,9 @@ type InboxMessage = {
 };
 
 /**
- * One open thread that involves the signed-in person: they are mentioned in
- * it, or it is assigned to them.
+ * One thread that involves the signed-in person: they are mentioned in it, it
+ * is assigned to them, or someone wrote after them. A thread someone else
+ * closed stays for a week, for information only.
  *
  * Nothing is stored about read state. It follows from the thread:
  *   - assigned to me                                      → needs attention until it is
@@ -40,7 +41,14 @@ export type InboxItem = {
   mentions: InboxMessage[];
   /** The message that assigned the thread to me, while it is still mine. */
   assignment: InboxMessage | null;
+  /** The newest message by someone else after I first wrote in the thread. */
+  reply: InboxMessage | null;
+  /** Set when someone else closed the thread. */
+  closed: { by: string; at: string } | null;
 };
+
+/** How long a thread someone else closed stays listed. */
+const CLOSED_DAYS = 7;
 
 export type InboxStatus = 'unread' | 'resurfaced' | 'handled';
 
@@ -53,14 +61,21 @@ export function statusOf(
 }
 
 export function needsAttention(
-  item: Pick<InboxItem, 'latestActivityAt' | 'myLatestEngagementAt' | 'assignment'>,
+  item: Pick<InboxItem, 'latestActivityAt' | 'myLatestEngagementAt' | 'assignment' | 'closed'>,
 ): boolean {
+  if (item.closed) return false;
   return Boolean(item.assignment) || statusOf(item) !== 'handled';
 }
 
 /** The inbox entry for `me` (lowercase email), or null if the thread does not involve them. */
-export function buildInboxItem(docPath: string, comment: Comment, me: string): InboxItem | null {
-  if (comment.resolved) return null;
+export function buildInboxItem(
+  docPath: string,
+  comment: Comment,
+  me: string,
+  now: Date = new Date(),
+): InboxItem | null {
+  const closed = comment.resolved ? closedByOther(comment, me, now) : null;
+  if (comment.resolved && !closed) return null;
   const messages = [comment, ...(comment.thread ?? [])];
   const asInboxMessage = (m: (typeof messages)[number]): InboxMessage => ({
     body: m.body,
@@ -79,7 +94,12 @@ export function buildInboxItem(docPath: string, comment: Comment, me: string): I
   const assigning =
     current?.email.toLowerCase() === me ? messages.find((m) => m.id === current.messageId) : undefined;
 
-  if (mentions.length === 0 && !assigning) return null;
+  // Messages are kept in the order they were written, so position, not the clock, says who came after.
+  const mine = messages.findIndex((m) => m.author.toLowerCase() === me);
+  const after = mine === -1 ? [] : messages.slice(mine + 1).filter((m) => m.author.toLowerCase() !== me);
+  const reply = after.length ? asInboxMessage(after[after.length - 1]) : null;
+
+  if (closed ? !involved(comment).includes(me) : mentions.length === 0 && !assigning && !reply) return null;
 
   const latestActivityAt = messages.reduce((t, m) => (m.created > t ? m.created : t), '');
 
@@ -108,5 +128,23 @@ export function buildInboxItem(docPath: string, comment: Comment, me: string): I
     replyCount: comment.thread?.length ?? 0,
     mentions,
     assignment: assigning ? asInboxMessage(assigning) : null,
+    reply,
+    closed,
   };
+}
+
+function closedByOther(comment: Comment, me: string, now: Date): InboxItem['closed'] {
+  const { resolvedAt, resolvedBy, resolvedByName } = comment;
+  if (!resolvedAt || !resolvedBy || resolvedBy.toLowerCase() === me) return null;
+  if (now.getTime() - Date.parse(resolvedAt) > CLOSED_DAYS * 24 * 60 * 60 * 1000) return null;
+  return { by: resolvedByName ?? resolvedBy, at: resolvedAt };
+}
+
+/** The message to show for a thread: what made it my turn, else the newest thing said to me. */
+export function headline(item: InboxItem): InboxMessage | null {
+  if (item.closed) return null;
+  if (item.assignment) return item.assignment;
+  const mention = item.mentions[0] ?? null;
+  if (!item.reply) return mention;
+  return mention && mention.created >= item.reply.created ? mention : item.reply;
 }

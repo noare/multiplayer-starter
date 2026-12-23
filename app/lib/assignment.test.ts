@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentAssignment } from './assignment';
+import { currentAssignment, involved, noticesFor } from './assignment';
 import {
   extractCommentBlock,
   migrateAnchors,
@@ -8,7 +8,7 @@ import {
   type Comment,
   type CommentReply,
 } from './comments';
-import { buildInboxItem, needsAttention, statusOf } from './inbox';
+import { buildInboxItem, headline, needsAttention, statusOf } from './inbox';
 
 const dana = 'dana@example.com';
 const marco = 'marco@example.com';
@@ -77,4 +77,40 @@ test('the assignment survives the file and an edit to the document', () => {
   const stored = extractCommentBlock(serializeComments(body, [thread({ assignee: marco, assigneeName: 'Marco' })]));
   const [moved] = migrateAnchors(stored.comments, stored.body, stored.body.replace('Here', 'There'));
   assert.deepEqual(currentAssignment(moved), { email: marco, name: 'Marco', messageId: 'c_1' });
+});
+
+test('everyone in a thread hears about a reply once, for the strongest reason, except its author', () => {
+  const c = thread({ mentions: [priya], thread: [reply(1, marco)] });
+  assert.deepEqual(involved(c).sort(), [dana, marco, priya]);
+  const notices = noticesFor({ event: 'message', actor: marco, assignee: priya, mentions: [priya, dana], others: involved(c) });
+  assert.deepEqual(notices, [
+    { email: priya, reason: 'assigned' },
+    { email: dana, reason: 'mentioned' },
+  ]);
+  assert.deepEqual(noticesFor({ event: 'resolved', actor: dana, others: involved(c) }), [
+    { email: priya, reason: 'resolved' },
+    { email: marco, reason: 'resolved' },
+  ]);
+});
+
+test('a reply to what I wrote reaches my inbox without a mention, until I answer', () => {
+  const asked = thread();
+  assert.equal(inbox(asked, dana), null);
+  const answered = { ...asked, thread: [reply(1, marco, { body: 'Yes' })] };
+  const item = inbox(answered, dana)!;
+  assert.ok(needsAttention(item));
+  assert.equal(headline(item)?.body, 'Yes');
+  assert.ok(!needsAttention(inbox({ ...answered, thread: [...answered.thread, reply(2, dana)] }, dana)!));
+  assert.equal(inbox(answered, priya), null);
+});
+
+test('a thread someone else closed is listed for a week and asks for nothing', () => {
+  const now = new Date('2026-01-05T00:00:00Z');
+  const c = thread({ mentions: [marco], resolved: true, resolvedAt: '2026-01-02T00:00:00Z', resolvedBy: dana });
+  const item = buildInboxItem('a.md', c, marco, now)!;
+  assert.equal(item.closed?.by, dana);
+  assert.ok(!needsAttention(item));
+  assert.equal(buildInboxItem('a.md', c, dana, now), null);
+  assert.equal(buildInboxItem('a.md', c, priya, now), null);
+  assert.equal(buildInboxItem('a.md', c, marco, new Date('2026-01-20T00:00:00Z')), null);
 });

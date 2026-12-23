@@ -1,5 +1,6 @@
 /**
- * Slack notification for @-mentions and assignments.
+ * Slack notification for what happens in a thread: a mention, an assignment,
+ * a reply, and closing or reopening it.
  *
  * If SLACK_BOT_TOKEN is not configured, notifications silently no-op.
  * That way the comment commit always succeeds even if Slack is down or
@@ -10,6 +11,7 @@
  * and the system will figure it out.
  */
 
+import type { NoticeReason } from './assignment';
 import { cacheSlackIds, findMember, loadTeam, type TeamMember } from './team';
 
 const TOKEN = process.env.SLACK_BOT_TOKEN ?? '';
@@ -41,9 +43,8 @@ async function resolveSlackUserId(email: string): Promise<string | null> {
 }
 
 type NotifyArgs = {
-  mentionedEmails: string[];
-  /** Person the message assigns the thread to. Told once, as an assignment, even if also mentioned. */
-  assigneeEmail?: string;
+  /** One entry per person, from `noticesFor`. */
+  notices: { email: string; reason: NoticeReason }[];
   fromName: string;
   fromEmail: string;
   docPath: string;
@@ -53,24 +54,26 @@ type NotifyArgs = {
   appUrl: string;
 };
 
-export async function notifyMentions(args: NotifyArgs): Promise<void> {
-  const recipients = recipientsOf(args);
-  if (!recipients.length) return;
+export async function notifyThread(args: NotifyArgs): Promise<void> {
+  if (!args.notices.length) return;
   if (!TOKEN) return;
 
   const team = await loadTeam();
   const resolved = await Promise.all(
-    recipients.map((email) => resolveTarget(email, team)),
+    args.notices.map(async (n) => ({ ...(await resolveTarget(n.email, team)), reason: n.reason })),
   );
 
   // Send DMs in parallel
   await Promise.allSettled(
     resolved.map(async (target) => {
       if (!target.channel) return;
+      // The shared channel stands in for someone Slack does not know only when
+      // they are asked for by name. Every reply would be noise there.
+      if (target.isFallback && target.reason !== 'assigned' && target.reason !== 'mentioned') return;
       await slackPost('chat.postMessage', {
         channel: target.channel,
-        text: plainText(args, target.name, target.email),
-        blocks: blocks(args, target.email),
+        text: plainText(args, target.name, target.reason),
+        blocks: blocks(args, target.reason),
         unfurl_links: false,
       });
     }),
@@ -94,6 +97,8 @@ type ResolvedTarget = {
   email: string;
   /** True when we just resolved this via Slack API and should write it back */
   wasLookedUp: boolean;
+  /** True when `channel` is the shared default channel, not the person. */
+  isFallback?: boolean;
 };
 
 async function resolveTarget(email: string, team: TeamMember[]): Promise<ResolvedTarget> {
@@ -124,33 +129,31 @@ async function resolveTarget(email: string, team: TeamMember[]): Promise<Resolve
     name,
     email: normalized,
     wasLookedUp: false,
+    isFallback: true,
   };
 }
 
-function recipientsOf(args: NotifyArgs): string[] {
-  const all = [...(args.assigneeEmail ? [args.assigneeEmail] : []), ...args.mentionedEmails];
-  return Array.from(new Set(all.map((e) => e.toLowerCase())));
-}
+const REASON_TEXT: Record<NoticeReason, string> = {
+  assigned: 'assigned you a thread',
+  mentioned: 'mentioned you',
+  replied: "replied in a thread you're in",
+  resolved: "closed a thread you're in",
+  reopened: "reopened a thread you're in",
+};
 
-function isAssignee(args: NotifyArgs, email: string): boolean {
-  return args.assigneeEmail?.toLowerCase() === email.toLowerCase();
-}
-
-function plainText(args: NotifyArgs, name: string, email: string): string {
+function plainText(args: NotifyArgs, name: string, reason: NoticeReason): string {
   const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
-  const what = isAssignee(args, email) ? 'assigned you a thread' : 'mentioned you';
-  return `${name}, ${args.fromName} ${what} on ${args.docPath}: "${truncate(args.body, 140)}" ${threadUrl}`;
+  return `${name}, ${args.fromName} ${REASON_TEXT[reason]} on ${args.docPath}: "${truncate(args.body, 140)}" ${threadUrl}`;
 }
 
-function blocks(args: NotifyArgs, email: string): unknown[] {
-  const what = isAssignee(args, email) ? 'assigned you a thread' : 'mentioned you';
+function blocks(args: NotifyArgs, reason: NoticeReason): unknown[] {
   const threadUrl = threadLink(args.appUrl, args.docPath, args.commentId);
   return [
     {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `*${args.fromName}* ${what} in *<${threadUrl}|${prettyPath(args.docPath)}>*`,
+        text: `*${args.fromName}* ${REASON_TEXT[reason]} in *<${threadUrl}|${prettyPath(args.docPath)}>*`,
       },
     },
     {

@@ -135,7 +135,8 @@ async function listDir(path: string): Promise<TreeEntry[]> {
 
 async function readFile(path: string): Promise<RepoFile | null> {
   return cached(fileKey(path), FILE_TTL_MS, async () => {
-    const content = await readText(path);
+    // After any write in progress, so a file is never read half-written.
+    const content = await inWriteOrder(path, () => readText(path));
     if (content === null) return null;
     const sha = blobSha(content);
     return { path, content, lastCommitId: sha, blobId: sha };
@@ -168,10 +169,10 @@ async function git(args: string[]): Promise<string | null> {
   }
 }
 
-async function listCommitsSince(sinceIso: string): Promise<Commit[]> {
+async function log(...range: string[]): Promise<Commit[]> {
   // Records split by \x1e, fields by \x1f; %B is the full message.
   // `-- .` keeps to commits that touched the content folder when it sits inside a larger repo.
-  const out = await git(['log', `--since=${sinceIso}`, '--format=%H%x1f%an%x1f%ae%x1f%aI%x1f%B%x1e', 'HEAD', '--', '.']);
+  const out = await git(['log', '--format=%H%x1f%an%x1f%ae%x1f%aI%x1f%B%x1e', ...range, '--', '.']);
   if (!out) return [];
   return out
     .split('\x1e')
@@ -191,11 +192,48 @@ async function listCommitsSince(sinceIso: string): Promise<Commit[]> {
     });
 }
 
+const listCommitsSince = (sinceIso: string): Promise<Commit[]> => log(`--since=${sinceIso}`, 'HEAD');
+
+/** Saving on disk does not commit, so what is not committed yet counts as one more change, by you. */
+const UNCOMMITTED = 'uncommitted';
+
+async function listCommitsAfter(sha: string): Promise<Commit[]> {
+  const commits = await log(`${sha}..HEAD`);
+  if (!(await git(['status', '--porcelain', '--', '.']))?.trim()) return commits;
+  const [name, email] = await Promise.all([git(['config', 'user.name']), git(['config', 'user.email'])]);
+  const pending: Commit = {
+    id: UNCOMMITTED,
+    short_id: UNCOMMITTED,
+    title: '',
+    message: '',
+    author_name: name?.trim() || 'you',
+    author_email: email?.trim() ?? '',
+    authored_date: new Date().toISOString(),
+  };
+  return [pending, ...commits];
+}
+
+async function commitBefore(iso: string): Promise<string | null> {
+  return (await git(['log', '-1', '--format=%H', `--until=${iso}`, 'HEAD']))?.trim() || null;
+}
+
+async function readFileAt(path: string, sha: string): Promise<string | null> {
+  return git(['show', `${sha}:./${path}`]);
+}
+
 async function getCommitDiff(commitId: string): Promise<CommitDiff[]> {
   // --relative: paths as seen from the content folder, and nothing outside it.
-  const out = await git(['show', '--format=', '--patch', '--no-color', '--find-renames', '--relative', commitId]);
-  if (!out) return [];
+  const pending = commitId === UNCOMMITTED;
+  const flags = ['--patch', '--no-color', '--find-renames', '--relative'];
+  const out = await git(pending ? ['diff', ...flags, 'HEAD'] : ['show', '--format=', ...flags, commitId]);
   const diffs: CommitDiff[] = [];
+  if (pending) {
+    const untracked = (await git(['ls-files', '--others', '--exclude-standard', '-z']))?.split('\0').filter(Boolean) ?? [];
+    for (const path of untracked) {
+      diffs.push({ old_path: path, new_path: path, diff: '', new_file: true, renamed_file: false, deleted_file: false });
+    }
+  }
+  if (!out) return diffs;
   for (const block of out.split(/^(?=diff --git )/m)) {
     const m = /^diff --git a\/(.+?) b\/(.+?)\n/.exec(block);
     if (!m) continue;
@@ -262,6 +300,9 @@ export const localProvider: Omit<GitProvider, 'blobUrl' | 'commitsUrl'> = {
   readFileTextCached,
   readAllMarkdown,
   listCommitsSince,
+  listCommitsAfter,
+  commitBefore,
+  readFileAt,
   getCommitDiff,
   commitFile,
   mutateFile,

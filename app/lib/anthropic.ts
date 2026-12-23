@@ -2,12 +2,13 @@
  * The model client and the daily digest writer.
  *
  * A model is optional everywhere. With no ANTHROPIC_API_KEY the digest is
- * written as a plain list (`plainDigest` below) and the status agent runs on
+ * written as a plain list (`plainDigest` in lib/digest-activity.ts) and the status agent runs on
  * its deterministic rules only. With a key, the digest gets a written
  * narrative and the status agent also reads Slack.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { cfg } from '@/lib/config';
+import { plainDigest, ranked, type DigestChange, type DigestThread } from '@/lib/digest-activity';
 
 export const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY ?? '',
@@ -47,39 +48,9 @@ export type DigestInput = {
   threads: DigestThread[];
 };
 
-export type DigestChange = {
-  docPath: string;
-  /** True when the doc was created in the window. */
-  isNew?: boolean;
-  commitTitles: string[];
-  authors: string[];
-  /** Aggregated unified diff across all commits in the window for this doc. */
-  diff: string;
-};
-
-export type DigestThread = {
-  docPath: string;
-  /** Quoted text the thread is anchored to. */
-  quote: string;
-  /** Number of messages including the root + replies. */
-  messageCount: number;
-  /** Author of the root comment. */
-  rootAuthor: string;
-  /** Whether the thread was resolved during the window. */
-  resolved: boolean;
-  /** Who resolved it, when it was. */
-  resolvedBy?: string;
-  /** Id of the root comment, for the link. */
-  id?: string;
-  /** Everyone who wrote in the thread, root author first. */
-  participants?: string[];
-  /** Compact "Author: body" lines, root first then replies in order. */
-  transcript: string;
-};
-
 const DIGEST_SYSTEM = `You write daily digests of activity on a markdown-based team knowledge base called ${cfg.brand.name}. The audience is the team at ${cfg.brand.companyName} that builds ${cfg.brand.productName}: a small product and engineering group that reads this digest first thing in the morning.
 
-You receive a window of activity (last 24h) — file changes (with diffs) and significant comment threads — and produce a tight, narrative digest in markdown.
+You receive what happened since the last digest — documents that changed, with the lines removed and added, and comment threads that moved — and produce a tight, narrative digest in markdown.
 
 Tone: direct, executive, no fluff. No filler like "today we saw" or "the team was busy." Lead with what changed and why it matters, not the volume of activity.
 
@@ -91,17 +62,16 @@ Output structure (only include sections that have content):
 - Significance ranking (high → low):
   1. New docs / new decisions / scope or strategy shifts / new open questions that block work
   2. Substantive edits to existing docs: changed positions, resolved or reopened design questions, new content sections, cross-doc implications
-  3. Comments-only doc activity where the thread itself is the news (covered more fully in Discussions, but still worth a bullet if the doc changed meaningfully)
-  4. Minor content tweaks (clarifications, small additions that don't change direction)
-  5. Pure formatting / markdown escapes / table alignment / header collapsing / typo fixes — these are housekeeping, NOT material changes
-- **Housekeeping rule:** If a doc's only changes are formatting, markdown escapes, table alignment, header collapsing, or test edits, do NOT give it its own bullet. Instead, at the very end of "What changed", add a single bullet: "Housekeeping: formatting/markdown cleanup on <N> docs (<short doc list>)." Link the docs inline.
+- **Leave out housekeeping entirely.** No bullet, no count, no mention: formatting, table alignment, typo fixes, wording tweaks, reordered sections, updated indexes, test edits, admin upkeep. The input is already filtered, but judge each change yourself: if a reader would not act or think differently because of it, drop it.
+- It does not matter whether a person edited in the app or an agent edited the file. Report what changed, not how.
 - Format the link as: [doc title](/doc/<path>). Use the doc's heading or path tail as the title.
 - Group multiple commits to the same doc into a single bullet.
 
 ## Discussions
-- Only include threads with real back-and-forth — at least 2 messages with substantive content. Skip drive-by comments with no reply.
+- Include threads with substance: a disagreement, a decision, an answer that changes something, or a task handed to someone. Skip small talk and drive-by remarks.
 - Each thread: one bullet summarizing the disagreement or decision (not a transcript). Cite the participants by first name. Link to the thread with [#open](/doc/<path>#comment-<id>).
-- If a thread was resolved in this window, note the outcome.
+- When a thread was resolved, lead with what was settled. That is often the most useful line of the day. When one was reopened, say what reopened it.
+- If a thread is assigned, name who has it.
 
 Be ruthless about what's "significant." If the day was quiet, say so in one line — don't pad.
 
@@ -123,89 +93,29 @@ export async function generateDigest(input: DigestInput): Promise<string> {
   return text?.trim() || plainDigest(input);
 }
 
-/**
- * The digest with no model: what changed and which discussions moved, as a
- * plain list built from the commits and the comment blocks. Same headings as
- * the written version, so the home page reads either.
- */
-export function plainDigest(input: DigestInput): string {
-  // "customers/bayview-dental/overview.md" reads better as "Bayview dental: overview".
-  const words = (x: string) => x.replace(/\.md$/, '').replace(/[-_]+/g, ' ');
-  const title = (p: string) => {
-    const parts = p.split('/');
-    const leaf = words(parts[parts.length - 1] ?? p);
-    const generic = /^(overview|plan|index|notes|readme)$/i.test(leaf) && parts.length > 1;
-    const text = generic ? `${words(parts[parts.length - 2])}: ${leaf}` : leaf;
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  };
-  // A commit note shared by several documents (a bulk save) says nothing about any one of them.
-  const noteCount = new Map<string, number>();
-  for (const c of input.changes) for (const t of c.commitTitles) noteCount.set(t, (noteCount.get(t) ?? 0) + 1);
-  const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  const lines: string[] = [];
-  if (input.changes.length) {
-    lines.push('## What changed');
-    const sorted = [...input.changes].sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)) || b.commitTitles.length - a.commitTitles.length);
-    for (const c of sorted) {
-      const what = c.isNew ? 'New document' : c.commitTitles.length === 1 ? 'Edited' : `Edited ${c.commitTitles.length} times`;
-      const notes = c.commitTitles.filter((t) => !/^(edit|comment)\(/.test(t) && (noteCount.get(t) ?? 0) <= 2).slice(0, 2).map((t) => truncate(t, 90));
-      lines.push(`- [${title(c.docPath)}](/doc/${c.docPath}): ${what} by ${list(c.authors)}${notes.length ? `. ${notes.join('; ')}` : ''}`);
-    }
-    lines.push('');
-  }
-  if (input.threads.length) {
-    lines.push('## Discussions');
-    for (const t of input.threads) {
-      const who = list((t.participants?.length ? t.participants : [t.rootAuthor]).map((n) => n.split(' ')[0]));
-      const link = `[${title(t.docPath)}](/doc/${t.docPath}${t.id ? `#comment-${t.id}` : ''})`;
-      const about = `"${truncate(t.quote.replace(/\s+/g, ' ').trim(), 80)}"`;
-      lines.push(
-        t.resolved
-          ? `- Resolved${t.resolvedBy ? ` by ${t.resolvedBy.split(' ')[0]}` : ''} in ${link}: ${about} (${t.messageCount} message${t.messageCount === 1 ? '' : 's'}, ${who})`
-          : `- Open in ${link}: ${about} (${t.messageCount} message${t.messageCount === 1 ? '' : 's'}, ${who})`,
-      );
-    }
-    lines.push('');
-  }
-  return lines.join('\n').trim();
-}
-
 function buildDigestUserContent(input: DigestInput): string {
-  const lines: string[] = [];
-  lines.push(`Date: ${input.isoDate}`);
-  lines.push('');
-
-  if (input.changes.length === 0) {
-    lines.push('No file changes in the window.');
-  } else {
-    lines.push('## Changes');
-    for (const c of input.changes) {
-      lines.push('');
-      lines.push(`### ${c.docPath}`);
-      lines.push(`Commits: ${c.commitTitles.join(' | ')}`);
-      lines.push(`Authors: ${c.authors.join(', ')}`);
-      lines.push('');
-      lines.push('Diff:');
-      lines.push('```diff');
-      lines.push(truncate(c.diff, 3000));
-      lines.push('```');
-    }
+  const { changes, threads } = ranked(input);
+  const lines: string[] = [`Date: ${input.isoDate}`, '', '## Changes'];
+  if (changes.length === 0) lines.push('No significant document changes.');
+  for (const c of changes.slice(0, 40)) {
+    lines.push('', `### ${c.docPath} (${c.kind})`);
+    const titles = c.commitTitles.filter(Boolean);
+    if (titles.length) lines.push(`Commits: ${titles.join(' | ')}`);
+    lines.push(`Authors: ${c.authors.join(', ')}`);
+    if (c.highlights.length) lines.push(`Notable: ${c.highlights.join('; ')}`);
+    lines.push('```diff', truncate(c.diff, 3000), '```');
   }
+  if (changes.length > 40) lines.push('', `${changes.length - 40} more documents changed.`);
 
-  lines.push('');
-  lines.push('## Threads');
-  if (input.threads.length === 0) {
-    lines.push('No comment threads with significant back-and-forth.');
-  } else {
-    for (const t of input.threads) {
-      lines.push('');
-      lines.push(`### ${t.docPath} — ${t.messageCount} msgs${t.resolved ? ' (resolved)' : ''}`);
-      lines.push(`Anchored to: "${truncate(t.quote, 200)}"`);
-      lines.push('Transcript:');
-      lines.push(t.transcript);
-    }
+  lines.push('', '## Threads');
+  if (threads.length === 0) lines.push('No discussions moved.');
+  for (const t of threads.slice(0, 30)) {
+    lines.push('', `### ${t.docPath}#comment-${t.id} (${t.state}, ${t.messageCount} messages, ${t.newMessages} new)`);
+    lines.push(`Anchored to: "${truncate(t.quote, 200)}"`);
+    if (t.assignee) lines.push(`Assigned to: ${t.assignee}`);
+    if (t.resolvedBy) lines.push(`Closed by: ${t.resolvedBy}`);
+    lines.push('Transcript:', truncate(t.transcript, 4000));
   }
-
   return lines.join('\n');
 }
 

@@ -101,6 +101,12 @@ export interface GitProvider {
   readAllMarkdown(): Promise<Map<string, string>>;
   /** Commits on the configured branch authored after `sinceIso`. Uncached. */
   listCommitsSince(sinceIso: string): Promise<Commit[]>;
+  /** Commits on the configured branch that `sha` does not contain, whenever they were authored. Uncached. */
+  listCommitsAfter(sha: string): Promise<Commit[]>;
+  /** The newest commit from before `iso`, or null when the history is shorter. */
+  commitBefore(iso: string): Promise<string | null>;
+  /** A file's text as of a commit, or null when it did not exist then. */
+  readFileAt(path: string, sha: string): Promise<string | null>;
   getCommitDiff(commitId: string): Promise<CommitDiff[]>;
   /**
    * Commit one file on the configured branch. The commit message gets an

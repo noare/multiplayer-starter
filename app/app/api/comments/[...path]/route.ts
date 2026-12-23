@@ -10,8 +10,16 @@ import {
   type CommentAnchor,
   type Reaction,
 } from '@/lib/comments';
-import { assignmentText, currentAssignment, extractMentions, participants } from '@/lib/assignment';
-import { notifyMentions } from '@/lib/slack';
+import {
+  assignmentText,
+  currentAssignment,
+  extractMentions,
+  involved,
+  noticesFor,
+  participants,
+  type ThreadEvent,
+} from '@/lib/assignment';
+import { notifyThread } from '@/lib/slack';
 import { findMember, loadTeam } from '@/lib/team';
 
 export const dynamic = 'force-dynamic';
@@ -117,14 +125,7 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
 
   // Notification metadata captured during transform — we fire Slack after the
   // commit succeeds so a notification failure never blocks the comment.
-  type NotifyMeta = {
-    mentions: string[];
-    assignee?: string;
-    commentId: string;
-    body: string;
-    quote: string;
-  };
-  const notifyRef: { current: NotifyMeta | null } = { current: null };
+  const notifyRef: { current: Fired | null } = { current: null };
   const updatedRef: { current: Comment[] } = { current: [] };
 
   // Looked up before the write so the transform stays synchronous.
@@ -161,9 +162,8 @@ export async function POST(req: Request, { params }: { params: { path: string[] 
       const proto = req.headers.get('x-forwarded-proto') ?? 'https';
       const host = req.headers.get('host') ?? '';
       const appUrl = process.env.NEXTAUTH_URL ?? `${proto}://${host}`;
-      notifyMentions({
-        mentionedEmails: n.mentions,
-        assigneeEmail: n.assignee,
+      notifyThread({
+        notices: noticesFor({ ...n, actor: actorEmail }),
         fromName: actorName,
         fromEmail: actorEmail,
         docPath: path,
@@ -215,10 +215,18 @@ function commitMessage(payload: Body, path: string): string {
   }
 }
 
-type ActionResult = {
-  next: Comment[];
-  fired?: { mentions: string[]; assignee?: string; commentId: string; body: string; quote: string };
+/** What happened in a thread, for the people it concerns. `noticesFor` decides who hears what. */
+type Fired = {
+  event: ThreadEvent;
+  mentions?: string[];
+  assignee?: string;
+  others?: string[];
+  commentId: string;
+  body: string;
+  quote: string;
 };
+
+type ActionResult = { next: Comment[]; fired?: Fired };
 
 type AssigneeRequest = { email: string; name?: string; onRoster: boolean };
 
@@ -259,11 +267,7 @@ function applyAction(
       // Store all mentions (including self) so they show in /inbox.
       // Notification-time self-filter prevents Slack pings to yourself.
       const mentions = extractMentions(text);
-      const mentionsForNotify = mentions.filter(
-        (m) => m.toLowerCase() !== actor.email.toLowerCase(),
-      );
       const assignment = assignmentFields(assigneeRequest, text, actor);
-      const assigneeForNotify = notifiable(assignment.assignee, actor.email);
       const newComment: Comment = {
         id: newCommentId(),
         anchor: payload.anchor,
@@ -278,15 +282,14 @@ function applyAction(
       };
       return {
         next: [...comments, newComment],
-        fired: mentionsForNotify.length || assigneeForNotify
-          ? {
-              mentions: mentionsForNotify,
-              assignee: assigneeForNotify,
-              commentId: newComment.id,
-              body: text,
-              quote: payload.anchor.quote,
-            }
-          : undefined,
+        fired: {
+          event: 'message',
+          mentions,
+          assignee: assignment.assignee,
+          commentId: newComment.id,
+          body: text,
+          quote: payload.anchor.quote,
+        },
       };
     }
     case 'reply': {
@@ -299,13 +302,9 @@ function applyAction(
       }
       const written = (payload.body ?? '').trim();
       const assignment = assignmentFields(request, written, actor, target);
-      const assigneeForNotify = notifiable(assignment.assignee, actor.email);
       const text = written || (assignment.assignee ? assignmentText(assignment.assignee) : '');
       if (!text) return { next: comments };
       const mentions = extractMentions(text);
-      const mentionsForNotify = mentions.filter(
-        (m) => m.toLowerCase() !== actor.email.toLowerCase(),
-      );
       const next = comments.map((c) =>
         c.id === payload.commentId
           ? {
@@ -327,21 +326,24 @@ function applyAction(
       );
       return {
         next,
-        fired: mentionsForNotify.length || assigneeForNotify
-          ? {
-              mentions: mentionsForNotify,
-              assignee: assigneeForNotify,
-              commentId: target.id,
-              body: text,
-              quote: target.anchor.quote,
-            }
-          : undefined,
+        fired: {
+          event: 'message',
+          mentions,
+          assignee: assignment.assignee,
+          // As the thread stood before, so whoever it was taken from hears too.
+          others: involved(target),
+          commentId: target.id,
+          body: text,
+          quote: target.anchor.quote,
+        },
       };
     }
     case 'resolve': {
       // The thread stays in the file, marked resolved, so the reasoning
       // behind the doc remains readable by people and agents.
+      const target = comments.find((c) => c.id === payload.commentId);
       return {
+        fired: target && !target.resolved ? stateChange('resolved', target) : undefined,
         next: comments.map((c) =>
           c.id === payload.commentId
             ? {
@@ -359,6 +361,7 @@ function applyAction(
       const target = comments.find((c) => c.id === payload.commentId);
       if (!target) throw new CommentActionError('Comment not found.', 404);
       return {
+        fired: target.resolved ? stateChange('reopened', target) : undefined,
         next: comments.map((c) => {
           if (c.id !== payload.commentId) return c;
           const { resolvedAt: _at, resolvedBy: _by, resolvedByName: _name, ...rest } = c;
@@ -397,7 +400,7 @@ function applyAction(
       const newMentions = extractMentions(text);
       const oldMentionSet = new Set((target.mentions ?? []).map((m) => m.toLowerCase()));
       const addedMentions = newMentions.filter(
-        (m) => !oldMentionSet.has(m.toLowerCase()) && m.toLowerCase() !== actor.email.toLowerCase(),
+        (m) => !oldMentionSet.has(m.toLowerCase()),
       );
       const next = comments.map((c) =>
         c.id === payload.commentId
@@ -406,14 +409,13 @@ function applyAction(
       );
       return {
         next,
-        fired: addedMentions.length
-          ? {
-              mentions: addedMentions,
-              commentId: target.id,
-              body: text,
-              quote: target.anchor.quote,
-            }
-          : undefined,
+        fired: {
+          event: 'message',
+          mentions: addedMentions,
+          commentId: target.id,
+          body: text,
+          quote: target.anchor.quote,
+        },
       };
     }
     case 'edit-reply': {
@@ -428,7 +430,7 @@ function applyAction(
       const newMentions = extractMentions(text);
       const oldMentionSet = new Set((reply.mentions ?? []).map((m) => m.toLowerCase()));
       const addedMentions = newMentions.filter(
-        (m) => !oldMentionSet.has(m.toLowerCase()) && m.toLowerCase() !== actor.email.toLowerCase(),
+        (m) => !oldMentionSet.has(m.toLowerCase()),
       );
       const next = comments.map((c) =>
         c.id === payload.commentId
@@ -444,14 +446,13 @@ function applyAction(
       );
       return {
         next,
-        fired: addedMentions.length
-          ? {
-              mentions: addedMentions,
-              commentId: target.id,
-              body: text,
-              quote: target.anchor.quote,
-            }
-          : undefined,
+        fired: {
+          event: 'message',
+          mentions: addedMentions,
+          commentId: target.id,
+          body: text,
+          quote: target.anchor.quote,
+        },
       };
     }
     case 'delete': {
@@ -498,9 +499,15 @@ function applyAction(
   }
 }
 
-/** Nobody is notified about what they did themselves. */
-function notifiable(assignee: string | undefined, actorEmail: string): string | undefined {
-  return assignee && assignee !== actorEmail.toLowerCase() ? assignee : undefined;
+/** Closing or reopening concerns everyone in the thread. The opening message says which one it was. */
+function stateChange(event: 'resolved' | 'reopened', thread: Comment): Fired {
+  return {
+    event,
+    others: involved(thread),
+    commentId: thread.id,
+    body: `${thread.authorName ?? thread.author}: ${thread.body}`,
+    quote: thread.anchor.quote,
+  };
 }
 
 function toggleReaction(
